@@ -75,10 +75,12 @@ Track phase progress. Update this file at the end of every phase.
 
 ## Phase 6 — Web application
 
-- [ ] React + Vite + Tailwind app
-- [ ] Auth/session against gateway
-- [ ] Chat UI, approvals, briefings, preferences
-- [ ] Shared API client usage
+- [x] React + Vite + Tailwind app
+- [x] Provisional identity via X-User-Id (gateway sessions deferred)
+- [x] Chat UI, approvals, briefings, preferences
+- [x] Shared API client usage
+
+**Status:** Complete.
 
 ## Phase 7 — Chrome extension
 

@@ -1,21 +1,28 @@
 # Web Application
 
-React + TypeScript + Vite + Tailwind CSS client for the AI Executive Assistant.
+React + TypeScript + Vite + Tailwind CSS client for SuiteAssist.
 
-## Responsibilities
+## Features (Phase 6)
 
-- Interactive chat with the assistant
-- Approvals, briefings, preferences, and Google connection status
-- Communicate only with the API Gateway
+- Chat with the LangGraph assistant
+- Approvals for side-effecting actions
+- Briefing history + manual run / timezone settings
+- Google connect status and OAuth launch
+- Memory search
+- Shared API client (`@suiteassist/api-client`)
 
-## Phase status
-
-**Phase 1:** directory placeholder only. Full implementation is Phase 6.
-
-## Planned start (Phase 6)
+## Run
 
 ```bash
-npm create vite@latest . -- --template react-ts
+cp .env.example .env
+npm install
+npm run dev
 ```
 
-Use the shared packages under `packages/api-client` and `packages/types` when available.
+Open http://localhost:5173
+
+Backend gateway default: `http://localhost:8000` (`VITE_API_BASE_URL`).
+
+## Notes
+
+Identity is provisional via local `X-User-Id` (`demo-user` by default) until gateway sessions are added.

@@ -30,8 +30,8 @@ Develop one phase at a time. Do not start the next phase without explicit approv
 
 ## Current phase
 
-**Phase 5 — complete.** Daily briefings run at 09:00 in the user timezone; manual trigger available.
+**Phase 6 — complete.** Web app available at http://localhost:5173.
 
 ## Next recommended phase
 
-**Phase 6 — Web application.**
+**Phase 7 — Chrome extension.**

@@ -2,7 +2,7 @@
 
 Working prototype of an AI-powered executive assistant that connects to Google Calendar and Gmail. Built as a Teamie.ai technical assessment.
 
-**Status:** Phase 5 complete — daily briefings enabled; next is the web app.
+**Status:** Phase 6 complete — web app available (`apps/web`); next is Chrome extension.
 
 ## What this is
 
@@ -88,3 +88,10 @@ See [docs/PHASE2_GOOGLE.md](docs/PHASE2_GOOGLE.md) for OAuth setup.
 ## License
 
 Proprietary — assessment prototype.
+
+
+## Web app
+
+```bash
+cd apps/web && npm install && npm run dev
+```

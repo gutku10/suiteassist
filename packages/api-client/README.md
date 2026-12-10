@@ -1,12 +1,16 @@
 # API Client
 
-Shared TypeScript HTTP client for web, mobile, and extension apps.
+Shared TypeScript HTTP client for SuiteAssist clients.
 
-## Responsibilities
+## Usage
 
-- Typed calls against the API Gateway `/api/v1` contracts
-- Consistent error handling and auth header attachment
+```ts
+import { createApiClient } from "@suiteassist/api-client";
 
-## Phase status
+const api = createApiClient({
+  baseUrl: "http://localhost:8000",
+  getUserId: () => "demo-user",
+});
+```
 
-**Phase 1:** placeholder only. Implement alongside client phases once public contracts stabilize.
+Talks only to the API Gateway.
