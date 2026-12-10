@@ -64,12 +64,14 @@ Track phase progress. Update this file at the end of every phase.
 
 ## Phase 5 — Automation and daily briefings
 
-- [ ] APScheduler (single instance)
-- [ ] 9:00 AM briefing in user timezone
-- [ ] Prioritize meetings/emails using memory
-- [ ] Send briefing via Gmail
-- [ ] Persistent job execution records (no duplicates)
-- [ ] Manual trigger endpoint for demos
+- [x] APScheduler (single instance)
+- [x] 9:00 AM briefing in user timezone
+- [x] Prioritize meetings/emails using memory
+- [x] Send briefing via Gmail
+- [x] Persistent job execution records (no duplicates)
+- [x] Manual trigger endpoint for demos
+
+**Status:** Complete.
 
 ## Phase 6 — Web application
 

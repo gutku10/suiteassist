@@ -30,8 +30,8 @@ Develop one phase at a time. Do not start the next phase without explicit approv
 
 ## Current phase
 
-**Phase 4 — complete.** Semantic memory with embeddings/pgvector is available.
+**Phase 5 — complete.** Daily briefings run at 09:00 in the user timezone; manual trigger available.
 
 ## Next recommended phase
 
-**Phase 5 — Automation and daily briefings.**
+**Phase 6 — Web application.**

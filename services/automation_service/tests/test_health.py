@@ -1,13 +1,16 @@
 """Health endpoint tests for the Automation Service."""
 
+from unittest.mock import patch
+
 from fastapi.testclient import TestClient
 
-from app.main import app
 
-client = TestClient(app)
+@patch("app.main.start_scheduler", return_value=None)
+@patch("app.main.init_database")
+def test_health_returns_service_name_and_status(_mock_init_database, _mock_scheduler):
+    from app.main import create_app
 
-
-def test_health_returns_service_name_and_status():
+    client = TestClient(create_app())
     response = client.get("/health")
     assert response.status_code == 200
     payload = response.json()

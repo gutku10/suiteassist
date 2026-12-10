@@ -2,11 +2,14 @@
 
 Background scheduling and daily briefing generation.
 
-## Phase 1 scope
+## Phase 5
 
-Process health endpoint only. Business logic arrives in later phases.
+- APScheduler (one instance)
+- 9:00 AM briefing in user timezone
+- Gmail delivery via Google Service
+- Persistent job execution records
 
-## Run locally
+## Run
 
 ```bash
 python -m venv .venv
@@ -15,16 +18,8 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8004
 ```
 
-## Endpoints
-
-- `GET /health` — service process health
-
 ## Tests
 
 ```bash
 pytest
 ```
-
-## Docker
-
-Built via the root `docker-compose.yml`. Internal port `8004` (not published to the host by default).

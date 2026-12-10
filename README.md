@@ -2,7 +2,7 @@
 
 Working prototype of an AI-powered executive assistant that connects to Google Calendar and Gmail. Built as a Teamie.ai technical assessment.
 
-**Status:** Phase 4 complete — semantic memory enabled; next is daily briefings.
+**Status:** Phase 5 complete — daily briefings enabled; next is the web app.
 
 ## What this is
 
