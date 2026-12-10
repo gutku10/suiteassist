@@ -1,0 +1,15 @@
+---
+description: Incremental phase-based development workflow
+globs:
+alwaysApply: true
+---
+
+# Incremental Development
+
+- Implement only the currently approved phase. Do not proceed to the next phase without explicit user approval.
+- For each phase: plan → list files → implement → test → update docs/TASKS.md → report limitations → stop.
+- Do not rewrite unrelated working functionality.
+- Do not introduce business logic (OAuth, agent, memory extraction, briefings, full UIs) before their phase.
+- Distinguish implemented vs planned clearly in documentation and responses.
+- Keep the codebase understandable without an AI assistant.
+---

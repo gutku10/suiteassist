@@ -1,0 +1,20 @@
+---
+description: Coding standards for Python and TypeScript in this monorepo
+globs:
+alwaysApply: true
+---
+
+# Coding Standards
+
+- Prioritize: correctness, simplicity, readability, maintainability, reliability, security, then scale/perf.
+- Prefer simple functions/classes. Avoid unnecessary inheritance, factories, service locators, and custom frameworks.
+- Keep API routes thin; put business logic in clearly named modules; keep external API clients separate.
+- Python: snake_case files/functions; PascalCase classes; UPPER_SNAKE_CASE constants; type hints; meaningful public docstrings.
+- TypeScript: PascalCase components/types; camelCase functions; hooks named `useSomething`.
+- Database: plural snake_case tables; `id` PKs; `entity_id` FKs; UTC `created_at`/`updated_at`.
+- Public APIs under `/api/v1`. Environment-based configuration only — no hardcoded secrets, ports, or URLs in business logic.
+- Do not create empty placeholder modules or speculative abstractions.
+- Do not silently suppress exceptions. Use structured logging; never log secrets or full email bodies.
+- Do not duplicate business logic across services.
+- Only modify code required for the current approved phase.
+---

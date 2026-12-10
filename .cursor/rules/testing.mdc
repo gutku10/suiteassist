@@ -1,0 +1,17 @@
+---
+description: Testing expectations for services and integrations
+globs:
+alwaysApply: true
+---
+
+# Testing
+
+- Add tests for behavior introduced in the current phase.
+- Each service should keep focused unit tests under `services/<name>/tests/`.
+- Integration tests belong under `tests/integration/` when multiple services are involved.
+- Prefer testing public behavior (HTTP contracts, service functions) over private internals.
+- Do not claim tests passed unless they were actually executed in this environment.
+- If Docker or a dependency is unavailable, report the limitation instead of inventing results.
+- Health checks must not claim database health unless connectivity was actually verified.
+- When fixing bugs, add a regression test when practical.
+---

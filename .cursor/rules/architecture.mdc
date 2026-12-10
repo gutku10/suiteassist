@@ -1,0 +1,19 @@
+---
+description: Architecture constraints for the AI Executive Assistant monorepo
+globs:
+alwaysApply: true
+---
+
+# Architecture
+
+- Maintain coarse-grained microservices only: `api_gateway`, `assistant_service`, `google_service`, `memory_service`, `automation_service`.
+- Do not add new microservices for small features. Prefer modules inside an existing service.
+- Clients (web, mobile, extension) talk only to the API Gateway. They must not call Google APIs or run LLM orchestration.
+- Cross-service data access is REST only. Never query another service’s database tables/schema.
+- Google OAuth tokens and API credentials live only in Google Service. Never send them to clients or the LLM.
+- Keep the gateway lightweight: auth, routing, CORS, request context — no AI or Google business logic.
+- Use one tool-enabled LangGraph agent unless a later requirement explicitly needs more.
+- Prefer REST. Add SSE only when streaming clearly helps. Do not add WebSockets, Kafka, Redis, Celery, or Kubernetes unless explicitly approved.
+- One PostgreSQL instance locally; service-owned schemas. Memory uses pgvector — no separate vector DB.
+- Automation uses APScheduler with a single scheduler instance for the prototype.
+---

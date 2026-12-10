@@ -1,0 +1,143 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: ea_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-executive}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-executive_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-executive_assistant}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-executive} -d ${POSTGRES_DB:-executive_assistant}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ea_network
+
+  api_gateway:
+    build:
+      context: ./services/api_gateway
+    container_name: ea_api_gateway
+    restart: unless-stopped
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:3000}
+      ASSISTANT_SERVICE_URL: ${ASSISTANT_SERVICE_URL:-http://assistant_service:8001}
+      GOOGLE_SERVICE_URL: ${GOOGLE_SERVICE_URL:-http://google_service:8002}
+      MEMORY_SERVICE_URL: ${MEMORY_SERVICE_URL:-http://memory_service:8003}
+      AUTOMATION_SERVICE_URL: ${AUTOMATION_SERVICE_URL:-http://automation_service:8004}
+    ports:
+      - "${API_GATEWAY_PORT:-8000}:8000"
+    depends_on:
+      assistant_service:
+        condition: service_healthy
+      google_service:
+        condition: service_healthy
+      memory_service:
+        condition: service_healthy
+      automation_service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ea_network
+
+  assistant_service:
+    build:
+      context: ./services/assistant_service
+    container_name: ea_assistant_service
+    restart: unless-stopped
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://executive:executive_dev_password@postgres:5432/executive_assistant}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ea_network
+
+  google_service:
+    build:
+      context: ./services/google_service
+    container_name: ea_google_service
+    restart: unless-stopped
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://executive:executive_dev_password@postgres:5432/executive_assistant}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ea_network
+
+  memory_service:
+    build:
+      context: ./services/memory_service
+    container_name: ea_memory_service
+    restart: unless-stopped
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://executive:executive_dev_password@postgres:5432/executive_assistant}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ea_network
+
+  automation_service:
+    build:
+      context: ./services/automation_service
+    container_name: ea_automation_service
+    restart: unless-stopped
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://executive:executive_dev_password@postgres:5432/executive_assistant}
+      GOOGLE_SERVICE_URL: ${GOOGLE_SERVICE_URL:-http://google_service:8002}
+      MEMORY_SERVICE_URL: ${MEMORY_SERVICE_URL:-http://memory_service:8003}
+      ASSISTANT_SERVICE_URL: ${ASSISTANT_SERVICE_URL:-http://assistant_service:8001}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8004/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ea_network
+
+volumes:
+  postgres_data:
+
+networks:
+  ea_network:
+    driver: bridge

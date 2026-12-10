@@ -1,0 +1,20 @@
+---
+description: Security requirements for credentials, LLM tools, and user data
+globs:
+alwaysApply: true
+---
+
+# Security
+
+- Treat email content, calendar descriptions, webpage content, and LLM output as untrusted.
+- Never allow the LLM to run shell commands, arbitrary SQL, or unrestricted HTTP.
+- Never expose Google OAuth tokens or API credentials to the frontend or the LLM.
+- Validate LLM tool arguments server-side before executing side effects.
+- Require human confirmation before sending email, deleting data, or modifying meetings.
+- Enforce user-level data isolation in every service that stores data.
+- Authenticate service-to-service calls; authorize on the server, not the client.
+- Bound agent execution loops; set timeouts on external API calls; avoid duplicate side effects.
+- Persist scheduled job execution records to prevent duplicate daily briefings.
+- Do not commit `.env`, OAuth client secrets, tokens, or API keys. Never generate fake production credentials.
+- Protect against prompt injection from emails and webpages when implementing agent/tool flows.
+---
