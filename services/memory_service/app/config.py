@@ -17,6 +17,17 @@ class Settings(BaseSettings):
         "postgresql+psycopg://executive:executive_dev_password@postgres:5432/executive_assistant"
     )
 
+    openai_api_key: str = ""
+    openai_base_url: str = ""
+    embedding_model: str = "text-embedding-3-small"
+    embedding_dimensions: int = 1536
+
+    # Cosine distance thresholds (pgvector <=>). Lower = more similar.
+    duplicate_distance_threshold: float = 0.12
+    conflict_distance_threshold: float = 0.22
+
+    openai_timeout_seconds: float = 60.0
+
 
 @lru_cache
 def get_settings() -> Settings:

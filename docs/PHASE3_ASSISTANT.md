@@ -36,3 +36,21 @@ curl -s -X POST http://localhost:8000/api/v1/approvals/1/approve \
 ## Phase 4 upgrade
 
 Memory currently uses keyword `ILIKE` search. Phase 4 adds embeddings + pgvector semantic retrieval.
+
+## Free / OpenAI-compatible LLM providers
+
+Default local setup uses **Ollama**:
+
+```bash
+OPENAI_BASE_URL=http://ollama:11434/v1
+OPENAI_API_KEY=ollama
+OPENAI_MODEL=llama3.2
+```
+
+Alternatives (same env vars):
+
+| Provider | OPENAI_BASE_URL | Notes |
+|----------|-----------------|-------|
+| Ollama (local, free) | `http://ollama:11434/v1` | Default in Compose |
+| Groq (free tier) | `https://api.groq.com/openai/v1` | Needs Groq API key |
+| OpenAI | leave base URL empty | Paid credits required |

@@ -34,11 +34,22 @@ class MemoryClient:
             return {}
         return response.json()
 
-    def list_memories(self, query: str | None = None, limit: int = 10) -> dict:
-        params: dict[str, Any] = {"limit": limit}
+    def list_memories(
+        self,
+        query: str | None = None,
+        limit: int = 10,
+        semantic: bool = True,
+    ) -> dict:
+        params: dict[str, Any] = {"limit": limit, "semantic": str(semantic).lower()}
         if query:
             params["query"] = query
         return self._request("GET", "/api/v1/memories", params=params)
 
     def create_memory(self, payload: dict) -> dict:
         return self._request("POST", "/api/v1/memories", json=payload)
+
+    def extract_memories(self, text: str, source: str = "conversation", source_ref: str | None = None) -> dict:
+        payload: dict[str, Any] = {"text": text, "source": source}
+        if source_ref:
+            payload["source_ref"] = source_ref
+        return self._request("POST", "/api/v1/memories/extract", json=payload)

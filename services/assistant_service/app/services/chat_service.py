@@ -4,10 +4,15 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
+import logging
+
 from app.agent.graph import run_agent
+from app.clients.memory_client import MemoryClient, MemoryServiceError
 from app.config import get_settings
 from app.models.conversation import AgentRun
 from app.services import approval_service, conversation_service
+
+logger = logging.getLogger(__name__)
 
 
 class ChatServiceError(RuntimeError):
@@ -22,8 +27,10 @@ def handle_chat(
     conversation_id: int | None = None,
 ) -> dict:
     settings = get_settings()
-    if not settings.openai_api_key:
-        raise ChatServiceError("OPENAI_API_KEY is not configured")
+    if not settings.openai_api_key and not settings.openai_base_url:
+        raise ChatServiceError(
+            "No LLM configured. Set OPENAI_API_KEY, or OPENAI_BASE_URL for Ollama/Groq-compatible APIs."
+        )
 
     if conversation_id is None:
         conversation = conversation_service.create_conversation(db, user_id)
@@ -74,6 +81,19 @@ def handle_chat(
     db.add(run)
     db.commit()
 
+    extracted_memories = []
+    if status == "completed":
+        try:
+            extract_text = f"User: {message}\nAssistant: {agent_result['content']}"
+            extracted = MemoryClient(user_id, settings).extract_memories(
+                text=extract_text,
+                source="conversation",
+                source_ref=f"conversation:{conversation.id}",
+            )
+            extracted_memories = extracted.get("items", [])
+        except MemoryServiceError as exc:
+            logger.warning("Memory extraction skipped: %s", exc)
+
     pending = approval_service.list_pending(db, user_id)
     return {
         "conversation_id": conversation.id,
@@ -90,4 +110,5 @@ def handle_chat(
             if item.conversation_id == conversation.id
         ],
         "tool_trace": agent_result.get("tool_trace", []),
+        "extracted_memories": extracted_memories,
     }

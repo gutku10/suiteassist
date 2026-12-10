@@ -53,12 +53,14 @@ Track phase progress. Update this file at the end of every phase.
 
 ## Phase 4 — Persistent memory and semantic retrieval
 
-- [ ] Unified memory model with type field
-- [ ] Embedding generation
-- [ ] pgvector retrieval
-- [ ] Extraction from conversations/emails/events
-- [ ] Duplicate detection and basic conflict resolution
-- [ ] Tests for create/retrieve/update/delete
+- [x] Unified memory model with type field
+- [x] Embedding generation
+- [x] pgvector retrieval
+- [x] Extraction from conversations/emails/events
+- [x] Duplicate detection and basic conflict resolution
+- [x] Tests for create/retrieve/update/delete
+
+**Status:** Complete.
 
 ## Phase 5 — Automation and daily briefings
 

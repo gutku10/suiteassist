@@ -52,6 +52,24 @@ services:
     networks:
       - ea_network
 
+  # Optional local LLM: docker compose --profile ollama up -d
+  ollama:
+    profiles: ["ollama"]
+    image: ollama/ollama:latest
+    container_name: ea_ollama
+    restart: unless-stopped
+    ports:
+      - "${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+    networks:
+      - ea_network
+
   assistant_service:
     build:
       context: ./services/assistant_service
@@ -63,6 +81,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://executive:executive_dev_password@postgres:5432/executive_assistant}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
       GOOGLE_SERVICE_URL: ${GOOGLE_SERVICE_URL:-http://google_service:8002}
       MEMORY_SERVICE_URL: ${MEMORY_SERVICE_URL:-http://memory_service:8003}
       MAX_AGENT_ITERATIONS: ${MAX_AGENT_ITERATIONS:-8}
@@ -116,6 +135,9 @@ services:
       ENVIRONMENT: ${ENVIRONMENT:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://executive:executive_dev_password@postgres:5432/executive_assistant}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
     depends_on:
       postgres:
         condition: service_healthy
@@ -152,6 +174,7 @@ services:
 
 volumes:
   postgres_data:
+  ollama_data:
 
 networks:
   ea_network:

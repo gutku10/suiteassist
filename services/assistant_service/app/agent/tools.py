@@ -85,9 +85,11 @@ def build_tools(*, user_id: str, conversation_id: int, db: Session) -> list:
 
     @tool
     def retrieve_memories(query: str = "", limit: int = 10) -> str:
-        """Retrieve stored user memories/preferences relevant to a query."""
+        """Semantically retrieve stored user memories/preferences relevant to a query."""
         try:
-            return _dump(memory.list_memories(query=query or None, limit=limit))
+            return _dump(
+                memory.list_memories(query=query or None, limit=limit, semantic=True)
+            )
         except MemoryServiceError as exc:
             return f"Error: {exc}"
 
@@ -104,6 +106,14 @@ def build_tools(*, user_id: str, conversation_id: int, db: Session) -> list:
                     }
                 )
             )
+        except MemoryServiceError as exc:
+            return f"Error: {exc}"
+
+    @tool
+    def extract_memories_from_text(text: str, source: str = "conversation") -> str:
+        """Extract and upsert durable memories from conversation/email/calendar text."""
+        try:
+            return _dump(memory.extract_memories(text=text, source=source))
         except MemoryServiceError as exc:
             return f"Error: {exc}"
 
@@ -210,6 +220,7 @@ def build_tools(*, user_id: str, conversation_id: int, db: Session) -> list:
         check_calendar_availability,
         retrieve_memories,
         store_memory,
+        extract_memories_from_text,
         request_send_email,
         request_trash_email,
         request_create_calendar_event,

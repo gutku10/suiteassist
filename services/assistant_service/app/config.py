@@ -17,8 +17,10 @@ class Settings(BaseSettings):
         "postgresql+psycopg://executive:executive_dev_password@postgres:5432/executive_assistant"
     )
 
+    # Works with OpenAI, Ollama, Groq, and other OpenAI-compatible providers.
     openai_api_key: str = ""
     openai_model: str = "gpt-4o-mini"
+    openai_base_url: str = ""
     openai_timeout_seconds: float = 60.0
 
     google_service_url: str = "http://google_service:8002"

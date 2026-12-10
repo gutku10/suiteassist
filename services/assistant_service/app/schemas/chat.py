@@ -36,6 +36,7 @@ class ChatResponse(BaseModel):
     message: MessageResponse
     pending_approvals: list[dict[str, Any]] = Field(default_factory=list)
     tool_trace: list[str] = Field(default_factory=list)
+    extracted_memories: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class ApprovalResponse(BaseModel):

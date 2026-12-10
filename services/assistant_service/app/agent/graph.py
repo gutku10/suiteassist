@@ -30,15 +30,24 @@ Rules:
 
 def build_agent(user_id: str, conversation_id: int, db: Session, settings: Settings | None = None):
     settings = settings or get_settings()
-    if not settings.openai_api_key:
-        raise RuntimeError("OPENAI_API_KEY is not configured")
+    # Local OpenAI-compatible servers (Ollama) often accept any non-empty key.
+    api_key = settings.openai_api_key or ("ollama" if settings.openai_base_url else "")
+    if not api_key and not settings.openai_base_url:
+        raise RuntimeError(
+            "OPENAI_API_KEY is not configured. "
+            "Set an OpenAI/Groq key, or set OPENAI_BASE_URL for a local provider like Ollama."
+        )
 
-    model = ChatOpenAI(
-        api_key=settings.openai_api_key,
-        model=settings.openai_model,
-        timeout=settings.openai_timeout_seconds,
-        temperature=0.2,
-    )
+    model_kwargs: dict[str, Any] = {
+        "api_key": api_key,
+        "model": settings.openai_model,
+        "timeout": settings.openai_timeout_seconds,
+        "temperature": 0.2,
+    }
+    if settings.openai_base_url:
+        model_kwargs["base_url"] = settings.openai_base_url
+
+    model = ChatOpenAI(**model_kwargs)
     tools = build_tools(user_id=user_id, conversation_id=conversation_id, db=db)
     return create_react_agent(model, tools)
 

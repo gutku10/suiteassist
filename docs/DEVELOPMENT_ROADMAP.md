@@ -30,8 +30,8 @@ Develop one phase at a time. Do not start the next phase without explicit approv
 
 ## Current phase
 
-**Phase 3 — complete (code).** Set OPENAI_API_KEY to validate live chat.
+**Phase 4 — complete.** Semantic memory with embeddings/pgvector is available.
 
 ## Next recommended phase
 
-**Phase 4 — Persistent memory and semantic retrieval.**
+**Phase 5 — Automation and daily briefings.**

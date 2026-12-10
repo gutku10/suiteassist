@@ -32,4 +32,5 @@ def chat(
         message=MessageResponse.model_validate(result["message"], from_attributes=True),
         pending_approvals=result["pending_approvals"],
         tool_trace=result["tool_trace"],
+        extracted_memories=result.get("extracted_memories", []),
     )

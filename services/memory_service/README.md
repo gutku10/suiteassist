@@ -1,20 +1,22 @@
 # Memory Service
 
-Persistent user memory for SuiteAssist.
+Persistent user memory with embeddings and pgvector semantic retrieval.
 
-## Phase 3 scope
+## Phase 4
 
-- Unified `memories` table with `memory_type`
-- Create / list (keyword filter) / delete APIs
-- No embeddings yet (Phase 4)
+- Embedding generation (`text-embedding-3-small`)
+- Semantic search via pgvector cosine distance
+- Duplicate/conflict handling on create
+- Extract+upsert from free-form text
 
-## Endpoints
+## Run
 
-- `POST /api/v1/memories`
-- `GET /api/v1/memories?query=`
-- `DELETE /api/v1/memories/{id}`
-
-Requires `X-User-Id`.
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8003
+```
 
 ## Tests
 
