@@ -61,8 +61,17 @@ services:
       ENVIRONMENT: ${ENVIRONMENT:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://executive:executive_dev_password@postgres:5432/executive_assistant}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      GOOGLE_SERVICE_URL: ${GOOGLE_SERVICE_URL:-http://google_service:8002}
+      MEMORY_SERVICE_URL: ${MEMORY_SERVICE_URL:-http://memory_service:8003}
+      MAX_AGENT_ITERATIONS: ${MAX_AGENT_ITERATIONS:-8}
     depends_on:
       postgres:
+        condition: service_healthy
+      google_service:
+        condition: service_healthy
+      memory_service:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')"]

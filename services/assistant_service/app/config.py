@@ -17,6 +17,17 @@ class Settings(BaseSettings):
         "postgresql+psycopg://executive:executive_dev_password@postgres:5432/executive_assistant"
     )
 
+    openai_api_key: str = ""
+    openai_model: str = "gpt-4o-mini"
+    openai_timeout_seconds: float = 60.0
+
+    google_service_url: str = "http://google_service:8002"
+    memory_service_url: str = "http://memory_service:8003"
+    service_http_timeout_seconds: float = 30.0
+
+    # Hard cap on model↔tool loops for a single user message.
+    max_agent_iterations: int = 8
+
 
 @lru_cache
 def get_settings() -> Settings:

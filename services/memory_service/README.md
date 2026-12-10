@@ -1,30 +1,23 @@
 # Memory Service
 
-Persistent user memory, embeddings, and semantic retrieval via pgvector.
+Persistent user memory for SuiteAssist.
 
-## Phase 1 scope
+## Phase 3 scope
 
-Process health endpoint only. Business logic arrives in later phases.
-
-## Run locally
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8003
-```
+- Unified `memories` table with `memory_type`
+- Create / list (keyword filter) / delete APIs
+- No embeddings yet (Phase 4)
 
 ## Endpoints
 
-- `GET /health` — service process health
+- `POST /api/v1/memories`
+- `GET /api/v1/memories?query=`
+- `DELETE /api/v1/memories/{id}`
+
+Requires `X-User-Id`.
 
 ## Tests
 
 ```bash
 pytest
 ```
-
-## Docker
-
-Built via the root `docker-compose.yml`. Internal port `8003` (not published to the host by default).

@@ -1,10 +1,21 @@
 # Assistant Service
 
-LLM integration, LangGraph agent orchestration, conversations, and tool calling.
+LLM + LangGraph orchestration, conversations, tool calling, and approval workflow.
 
-## Phase 1 scope
+## Phase 3
 
-Process health endpoint only. Business logic arrives in later phases.
+- Chat endpoint runs a single tool-enabled agent
+- Safe Google/Memory tools execute immediately
+- Side-effect tools queue human approvals
+- Conversation/message/agent_run persistence
+
+## Configuration
+
+- `OPENAI_API_KEY` (required for chat)
+- `OPENAI_MODEL` (default `gpt-4o-mini`)
+- `GOOGLE_SERVICE_URL`
+- `MEMORY_SERVICE_URL`
+- `MAX_AGENT_ITERATIONS`
 
 ## Run locally
 
@@ -15,16 +26,8 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8001
 ```
 
-## Endpoints
-
-- `GET /health` — service process health
-
 ## Tests
 
 ```bash
 pytest
 ```
-
-## Docker
-
-Built via the root `docker-compose.yml`. Internal port `8001` (not published to the host by default).

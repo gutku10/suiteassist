@@ -30,8 +30,8 @@ Develop one phase at a time. Do not start the next phase without explicit approv
 
 ## Current phase
 
-**Phase 2 — complete (code).** Configure Google Cloud OAuth client credentials to verify the live connect flow.
+**Phase 3 — complete (code).** Set OPENAI_API_KEY to validate live chat.
 
 ## Next recommended phase
 
-**Phase 3 — Assistant Service and AI tool execution.**
+**Phase 4 — Persistent memory and semantic retrieval.**

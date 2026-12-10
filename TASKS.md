@@ -40,13 +40,16 @@ Track phase progress. Update this file at the end of every phase.
 
 ## Phase 3 — Assistant Service and AI tool execution
 
-- [ ] OpenAI provider configuration
-- [ ] LangGraph single-agent orchestration
-- [ ] Conversation/message persistence
-- [ ] Structured tools calling Google + Memory services
-- [ ] Human-in-the-loop approvals for side effects
-- [ ] Bounded execution loops
-- [ ] Tests for agent tools and approvals
+- [x] OpenAI provider configuration
+- [x] LangGraph single-agent orchestration
+- [x] Conversation/message persistence
+- [x] Structured tools calling Google + Memory services
+- [x] Human-in-the-loop approvals for side effects
+- [x] Bounded execution loops
+- [x] Tests for agent tools and approvals
+- [ ] Live chat validation with a real OPENAI_API_KEY
+
+**Status:** Implementation complete. Set OPENAI_API_KEY to exercise live chat.
 
 ## Phase 4 — Persistent memory and semantic retrieval
 

@@ -1,13 +1,15 @@
 """Health endpoint tests for the Memory Service."""
 
+from unittest.mock import patch
+
 from fastapi.testclient import TestClient
 
-from app.main import app
 
-client = TestClient(app)
+@patch("app.main.init_database")
+def test_health_returns_service_name_and_status(_mock_init_database):
+    from app.main import create_app
 
-
-def test_health_returns_service_name_and_status():
+    client = TestClient(create_app())
     response = client.get("/health")
     assert response.status_code == 200
     payload = response.json()

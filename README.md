@@ -2,7 +2,7 @@
 
 Working prototype of an AI-powered executive assistant that connects to Google Calendar and Gmail. Built as a Teamie.ai technical assessment.
 
-**Status:** Phase 2 complete for Google OAuth/API integration code — configure Google Cloud credentials to exercise live OAuth.
+**Status:** Phase 3 complete for assistant/LangGraph code — set OPENAI_API_KEY for live chat.
 
 ## What this is
 
