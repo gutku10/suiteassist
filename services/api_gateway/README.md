@@ -2,12 +2,13 @@
 
 Public backend entry point for web, mobile, and Chrome extension clients.
 
-## Responsibilities (Phase 1+)
+## Responsibilities (Phase 1–2)
 
 - Single public HTTP entry
 - CORS
 - Health check and internal service health aggregation
-- (Later) auth/sessions, routing, request ID / user context propagation
+- Proxy Google OAuth/status/API routes to Google Service
+- (Later) auth/sessions, request ID / user context propagation
 
 Does **not** contain AI orchestration or Google business logic.
 
@@ -24,6 +25,11 @@ uvicorn app.main:app --reload --port 8000
 
 - `GET /health` — gateway process health
 - `GET /api/v1/health/services` — aggregate internal service health
+- `GET /api/v1/google/oauth/authorize` — start OAuth (`X-User-Id` required)
+- `GET /api/v1/google/oauth/callback` — Google redirect target
+- `GET /api/v1/google/status` — connection status
+- `DELETE /api/v1/google/disconnect` — revoke/delete credentials
+- `/api/v1/google/gmail/*` and `/api/v1/google/calendar/*` — proxied APIs
 
 ## Tests
 

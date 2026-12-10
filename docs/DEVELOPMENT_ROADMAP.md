@@ -30,8 +30,8 @@ Develop one phase at a time. Do not start the next phase without explicit approv
 
 ## Current phase
 
-**Phase 1 — complete (code foundation).** Validate Docker Compose on any machine where the Docker daemon and Compose plugin are available.
+**Phase 2 — complete (code).** Configure Google Cloud OAuth client credentials to verify the live connect flow.
 
 ## Next recommended phase
 
-**Phase 2 — Google OAuth and Google API integrations.**
+**Phase 3 — Assistant Service and AI tool execution.**

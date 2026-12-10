@@ -2,7 +2,7 @@
 
 Working prototype of an AI-powered executive assistant that connects to Google Calendar and Gmail. Built as a Teamie.ai technical assessment.
 
-**Status:** Phase 1 complete — project foundation and infrastructure only.
+**Status:** Phase 2 complete for Google OAuth/API integration code — configure Google Cloud credentials to exercise live OAuth.
 
 ## What this is
 
@@ -79,9 +79,11 @@ cd services/assistant_service && pip install -r requirements.txt && pytest
 
 ## Implemented vs planned
 
-**Implemented (Phase 1):** monorepo layout, five FastAPI services with health checks, Docker Compose, PostgreSQL + pgvector schemas, docs, Cursor rules, client/package placeholders.
+**Implemented (Phase 1–2):** monorepo layout, five FastAPI services, Docker Compose, PostgreSQL + pgvector schemas, Google OAuth + encrypted credentials, Gmail/Calendar modules, gateway Google proxy, docs, Cursor rules, client/package placeholders.
 
-**Not yet implemented:** Google OAuth/APIs, LangGraph agent, memory extraction, daily briefings, web/mobile/extension UIs.
+**Not yet implemented:** LangGraph agent, memory extraction, daily briefings, web/mobile/extension UIs, real gateway auth sessions.
+
+See [docs/PHASE2_GOOGLE.md](docs/PHASE2_GOOGLE.md) for OAuth setup.
 
 ## License
 

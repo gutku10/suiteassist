@@ -23,17 +23,20 @@ Track phase progress. Update this file at the end of every phase.
 - [x] Live health aggregation (local processes + Docker stack)
 - [x] PostgreSQL connectivity and pgvector extension verified
 
-**Status:** Phase 1 complete.
+**Status:** Complete.
 
 ## Phase 2 — Google OAuth and Google API integrations
 
-- [ ] OAuth 2.0 flow in Google Service
-- [ ] Secure credential storage
-- [ ] Token refresh
-- [ ] Gmail module (CRUD per Gmail semantics)
-- [ ] Calendar module (CRUD + availability)
-- [ ] Gateway routes for Google connect/status
-- [ ] Tests for OAuth and API wrappers
+- [x] OAuth 2.0 flow in Google Service
+- [x] Secure credential storage (Fernet-encrypted tokens)
+- [x] Token refresh
+- [x] Gmail module (CRUD per Gmail semantics)
+- [x] Calendar module (CRUD + availability)
+- [x] Gateway routes for Google connect/status + API proxy
+- [x] Tests for OAuth helpers, Gmail label mapping, Calendar body building, gateway proxy
+- [ ] Live Google Cloud OAuth verification (requires user-provided client credentials)
+
+**Status:** Implementation complete pending real Google Cloud credential configuration by the developer.
 
 ## Phase 3 — Assistant Service and AI tool execution
 
