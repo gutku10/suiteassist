@@ -7,13 +7,14 @@ Prerequisites: Docker + Docker Compose.
 ```bash
 git clone https://github.com/gutku10/suiteassist.git
 cd suiteassist
+cp .env.example .env   # add Google + OpenAI keys
 make one
 ```
 
 (`make demo` and `./scripts/start-demo.sh` are aliases.)
 
 This builds the stack (API + Postgres + web UI), waits for health, and opens
-`http://localhost:5173` in your browser. A working `.env` is included for the assessment.
+`http://localhost:5173` in your browser.
 
 Stop with `make stop`.
 
@@ -51,7 +52,7 @@ App-side multi-user isolation already works; Google’s consent screen is the ga
 
 ## Required secrets in `.env`
 
-Included for this evaluation. Key variables:
+Copy from `.env.example` and fill:
 
 | Variable | Why |
 |----------|-----|

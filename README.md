@@ -11,11 +11,12 @@ Prerequisites: [Docker](https://docs.docker.com/get-docker/) with Compose.
 ```bash
 git clone https://github.com/gutku10/suiteassist.git
 cd suiteassist
+cp .env.example .env   # add Google + OpenAI keys
 make one
 ```
 
 That boots Postgres + all backend services + the web UI, waits until healthy, and opens
-**http://localhost:5173**. A `.env` with Google/OpenAI keys is included for the evaluation.
+**http://localhost:5173**.
 
 Stop with `make stop`.
 
