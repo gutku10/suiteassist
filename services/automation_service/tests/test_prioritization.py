@@ -13,6 +13,23 @@ def test_prioritize_events_prefers_memory_matches():
     assert ranked[0]["summary"] == "Investor sync"
 
 
+def test_prioritize_events_boosts_declined_guests():
+    events = [
+        {
+            "summary": "Team standup",
+            "description": "",
+            "attendees": [{"email": "a@b.com", "responseStatus": "accepted"}],
+        },
+        {
+            "summary": "Client call",
+            "description": "",
+            "attendees": [{"email": "client@x.com", "responseStatus": "declined"}],
+        },
+    ]
+    ranked = prioritize_events(events, [])
+    assert ranked[0]["summary"] == "Client call"
+
+
 def test_prioritize_emails_boosts_important():
     memories = []
     emails = [

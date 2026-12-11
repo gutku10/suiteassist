@@ -11,6 +11,7 @@ from apscheduler.triggers.cron import CronTrigger
 
 from app.config import Settings, get_settings
 from app.db import SessionLocal
+from app.models.briefing import BriefingSetting
 from app.services import briefing_service, settings_service
 
 logger = logging.getLogger(__name__)
@@ -29,6 +30,72 @@ def _run_for_user(user_id: str) -> None:
         db.close()
 
 
+def _job_id(user_id: str) -> str:
+    return f"daily_briefing:{user_id}"
+
+
+def schedule_user_briefing(setting: BriefingSetting, settings: Settings | None = None) -> None:
+    """Create or replace the cron job for one user from their stored send time."""
+    global _scheduler
+    settings = settings or get_settings()
+    if _scheduler is None or not settings.scheduler_enabled:
+        return
+
+    hour = (
+        settings.briefing_hour
+        if getattr(setting, "send_hour", None) is None
+        else int(setting.send_hour)
+    )
+    minute = (
+        settings.briefing_minute
+        if getattr(setting, "send_minute", None) is None
+        else int(setting.send_minute)
+    )
+    trigger = CronTrigger(
+        hour=hour,
+        minute=minute,
+        timezone=ZoneInfo(setting.timezone),
+    )
+    _scheduler.add_job(
+        _run_for_user,
+        trigger=trigger,
+        id=_job_id(setting.user_id),
+        kwargs={"user_id": setting.user_id},
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+    )
+    logger.info(
+        "Scheduled daily briefing user_id=%s at %02d:%02d %s",
+        setting.user_id,
+        hour,
+        minute,
+        setting.timezone,
+    )
+
+
+def unschedule_user_briefing(user_id: str) -> None:
+    if _scheduler is None:
+        return
+    job_id = _job_id(user_id)
+    if _scheduler.get_job(job_id):
+        _scheduler.remove_job(job_id)
+        logger.info("Removed daily briefing schedule user_id=%s", user_id)
+
+
+def reschedule_user_briefing(user_id: str) -> None:
+    """Refresh one user's job after settings change."""
+    db = SessionLocal()
+    try:
+        setting = settings_service.get_setting(db, user_id)
+        if setting is None or not setting.enabled:
+            unschedule_user_briefing(user_id)
+            return
+        schedule_user_briefing(setting)
+    finally:
+        db.close()
+
+
 def start_scheduler(settings: Settings | None = None) -> BackgroundScheduler | None:
     """Start one background scheduler instance for enabled users."""
     global _scheduler
@@ -40,37 +107,16 @@ def start_scheduler(settings: Settings | None = None) -> BackgroundScheduler | N
         return _scheduler
 
     scheduler = BackgroundScheduler(timezone="UTC")
+    _scheduler = scheduler
     db = SessionLocal()
     try:
         enabled = settings_service.list_enabled_settings(db)
         for setting in enabled:
-            trigger = CronTrigger(
-                hour=settings.briefing_hour,
-                minute=settings.briefing_minute,
-                timezone=ZoneInfo(setting.timezone),
-            )
-            job_id = f"daily_briefing:{setting.user_id}"
-            scheduler.add_job(
-                _run_for_user,
-                trigger=trigger,
-                id=job_id,
-                kwargs={"user_id": setting.user_id},
-                replace_existing=True,
-                max_instances=1,
-                coalesce=True,
-            )
-            logger.info(
-                "Scheduled daily briefing user_id=%s at %02d:%02d %s",
-                setting.user_id,
-                settings.briefing_hour,
-                settings.briefing_minute,
-                setting.timezone,
-            )
+            schedule_user_briefing(setting, settings)
     finally:
         db.close()
 
     scheduler.start()
-    _scheduler = scheduler
     logger.info("APScheduler started at %s", datetime.utcnow().isoformat())
     return scheduler
 

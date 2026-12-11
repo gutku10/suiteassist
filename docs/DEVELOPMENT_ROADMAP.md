@@ -30,8 +30,8 @@ Develop one phase at a time. Do not start the next phase without explicit approv
 
 ## Current phase
 
-**Phase 6 — complete.** Web app available at http://localhost:5173.
+**Phase 9 — complete.** Integration suite + security hardening for approvals/untrusted content.
 
 ## Next recommended phase
 
-**Phase 7 — Chrome extension.**
+**Phase 10 — Demo docs (script, walkthrough, known limitations).**

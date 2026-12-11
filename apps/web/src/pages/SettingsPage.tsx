@@ -1,23 +1,26 @@
 import { FormEvent, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { GoogleStatus, MemoryItem } from "@suiteassist/types";
 import { ApiError } from "@suiteassist/api-client";
 import { api } from "../lib/api";
-import { getUserId, setUserId } from "../lib/session";
+import { getUserId, resetOnboarding, setUserId } from "../lib/session";
 
 export function SettingsPage() {
+  const navigate = useNavigate();
   const [userId, setUserIdState] = useState(getUserId());
   const [status, setStatus] = useState<GoogleStatus | null>(null);
   const [memories, setMemories] = useState<MemoryItem[]>([]);
-  const [query, setQuery] = useState("preferences");
+  const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [disconnecting, setDisconnecting] = useState(false);
 
-  async function refresh() {
+  async function refresh(searchQuery = query) {
     try {
       setError(null);
       const [google, memoryPayload] = await Promise.all([
         api.getGoogleStatus(),
-        api.listMemories(query),
+        api.listMemories(searchQuery.trim() || undefined),
       ]);
       setStatus(google);
       setMemories(memoryPayload.items || []);
@@ -27,7 +30,7 @@ export function SettingsPage() {
   }
 
   useEffect(() => {
-    void refresh();
+    void refresh("");
   }, []);
 
   function onSaveUser(event: FormEvent) {
@@ -47,12 +50,15 @@ export function SettingsPage() {
   }
 
   async function disconnectGoogle() {
+    setDisconnecting(true);
+    setError(null);
     try {
       await api.disconnectGoogle();
-      setMessage("Google disconnected.");
-      await refresh();
+      resetOnboarding();
+      navigate("/welcome", { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.detail : "Disconnect failed");
+      setDisconnecting(false);
     }
   }
 
@@ -61,7 +67,8 @@ export function SettingsPage() {
       <div className="rounded-[28px] border border-ink-900/10 bg-mist-50/85 p-6 shadow-panel backdrop-blur md:p-8">
         <h1 className="font-display text-3xl font-semibold text-ink-950">Settings</h1>
         <p className="mt-1 text-sm text-ink-700">
-          Provisional identity uses <code>X-User-Id</code> until gateway sessions land.
+          Each browser gets a private workspace automatically. Paste the same id into the extension
+          only if you want shared chat/memory.
         </p>
 
         <form onSubmit={onSaveUser} className="mt-6 flex flex-col gap-3 md:flex-row">
@@ -69,13 +76,13 @@ export function SettingsPage() {
             value={userId}
             onChange={(event) => setUserIdState(event.target.value)}
             className="flex-1 rounded-2xl border border-ink-900/10 bg-white/80 px-4 py-3 text-sm outline-none ring-moss-500 focus:ring-2"
-            placeholder="demo-user"
+            placeholder="user-…"
           />
           <button
             type="submit"
             className="rounded-2xl bg-ink-900 px-5 py-3 text-sm font-semibold text-mist-50"
           >
-            Save user ID
+            Save workspace id
           </button>
         </form>
       </div>
@@ -84,7 +91,7 @@ export function SettingsPage() {
         <h2 className="font-display text-2xl font-semibold">Google</h2>
         <p className="mt-2 text-sm text-ink-700">
           {status?.connected
-            ? `Connected as ${status.google_email || "unknown"}`
+            ? `Connected as ${status.google_name ? `${status.google_name} · ` : ""}${status.google_email || "unknown"}`
             : "Not connected"}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -97,10 +104,11 @@ export function SettingsPage() {
           </button>
           <button
             type="button"
+            disabled={disconnecting}
             onClick={() => void disconnectGoogle()}
-            className="rounded-2xl border border-ink-900/15 px-4 py-3 text-sm font-medium"
+            className="rounded-2xl border border-ink-900/15 px-4 py-3 text-sm font-medium disabled:opacity-50"
           >
-            Disconnect
+            {disconnecting ? "Disconnecting…" : "Disconnect"}
           </button>
           <button
             type="button"
@@ -119,6 +127,7 @@ export function SettingsPage() {
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search stored preferences and facts"
               className="w-full rounded-2xl border border-ink-900/10 bg-white/80 px-4 py-3 outline-none ring-moss-500 focus:ring-2"
             />
           </label>
@@ -130,6 +139,9 @@ export function SettingsPage() {
             Search
           </button>
         </div>
+        <p className="mt-2 text-xs text-ink-700">
+          Only durable preferences and facts are saved — casual scheduling chatter usually is not.
+        </p>
         <div className="mt-4 space-y-3">
           {memories.length === 0 && (
             <p className="text-sm text-ink-700">No memories found for this query.</p>

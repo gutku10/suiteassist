@@ -17,6 +17,7 @@ class GoogleCredential(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     user_id: Mapped[str] = mapped_column(String(128), unique=True, index=True, nullable=False)
     google_email: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    google_name: Mapped[str | None] = mapped_column(String(320), nullable=True)
     encrypted_access_token: Mapped[str] = mapped_column(Text, nullable=False)
     encrypted_refresh_token: Mapped[str | None] = mapped_column(Text, nullable=True)
     token_expiry: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

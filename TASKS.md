@@ -84,22 +84,35 @@ Track phase progress. Update this file at the end of every phase.
 
 ## Phase 7 — Chrome extension
 
-- [ ] Manifest V3 + side panel
-- [ ] Same backend identity and sync behavior
+- [x] Manifest V3 + side panel
+- [x] Same backend identity and sync behavior
+- [x] Chat + Approvals + Settings via shared API client
+- [x] Build + load-unpacked docs; manifest tests
+
+**Status:** Complete.
 
 ## Phase 8 — Mobile application
 
-- [ ] Expo React Native app
-- [ ] Configurable backend URL for local network
+- [x] Expo React Native app
+- [x] Configurable backend URL for local network
+- [x] Chat + Approvals + Settings via shared API client
+- [x] Docs + package/config tests
+
+**Status:** Complete.
 
 ## Phase 9 — End-to-end integration, security review, testing
 
-- [ ] Cross-client sync checks
-- [ ] Security review (tokens, isolation, prompt injection boundaries)
-- [ ] Integration tests
+- [x] Cross-client sync checks
+- [x] Security review (tokens, isolation, prompt injection boundaries)
+- [x] Integration tests
+- [x] Side-effect validation + untrusted tool output wrapping
+- [x] Surface calendar guest RSVP (declined/tentative/accepted) in `/calendar`, `/summary`, briefings, and chat
+
+**Status:** Complete.
 
 ## Phase 10 — Documentation and demonstration preparation
 
-- [ ] Demo script
+- [x] Demo script / one-command evaluator launch (`make demo`, [docs/EVAL.md](docs/EVAL.md))
+- [x] Unknown-user workspaces (auto `user-<uuid>` per browser)
 - [ ] Architecture walkthrough notes
 - [ ] Known limitations list

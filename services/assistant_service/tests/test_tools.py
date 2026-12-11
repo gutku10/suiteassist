@@ -29,3 +29,13 @@ def test_request_send_email_queues_approval(monkeypatch):
     assert "approval_id=1" in result
     assert db.added[0].action_type == "send_email"
     assert db.added[0].payload["to"] == ["a@example.com"]
+
+
+def test_request_send_email_rejects_invalid_recipient():
+    db = FakeDB()
+    tools = {tool.name: tool for tool in build_tools(user_id="demo-user", conversation_id=9, db=db)}
+    result = tools["request_send_email"].invoke(
+        {"to": "not-an-email", "subject": "Hello", "body": "World"}
+    )
+    assert result.startswith("Error:")
+    assert db.added == []

@@ -31,6 +31,16 @@ def prioritize_events(events: list[dict[str, Any]], memories: list[dict[str, Any
         attendees = event.get("attendees") or []
         if attendees:
             score += 2
+        # Declines/tentatives need attention — raise the meeting in the briefing.
+        if isinstance(attendees, list):
+            for item in attendees:
+                if not isinstance(item, dict):
+                    continue
+                status = str(item.get("responseStatus") or "").strip().lower()
+                if status == "declined":
+                    score += 4
+                elif status == "tentative":
+                    score += 2
         for term in terms:
             if term in blob:
                 score += 3

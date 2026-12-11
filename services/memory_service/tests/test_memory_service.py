@@ -62,3 +62,33 @@ def test_parse_extract_candidates():
     items = _parse_candidates(raw)
     assert len(items) == 1
     assert items[0]["memory_type"] == "preference"
+
+
+def test_list_memories_falls_back_when_semantic_empty(monkeypatch):
+    class Row:
+        id = 1
+        user_id = "demo-user"
+        memory_type = "preference"
+        content = "Prefers morning meetings"
+        source = "conversation"
+        source_ref = None
+        metadata_json = None
+        confidence = 0.8
+        created_at = None
+        updated_at = None
+
+    row = Row()
+    db = FakeDB()
+    db.rows = [row]
+    db.scalars = lambda _statement: [row]  # type: ignore[method-assign]
+
+    monkeypatch.setattr(memory_service, "search_memories_semantic", lambda *_args, **_kwargs: [])
+
+    items = memory_service.list_memories(
+        db,
+        user_id="demo-user",
+        query="meetings",
+        semantic=True,
+    )
+    assert len(items) == 1
+    assert "morning meetings" in items[0]["content"]

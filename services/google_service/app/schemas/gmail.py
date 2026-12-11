@@ -14,6 +14,7 @@ class ComposeEmailRequest(BaseModel):
     to: list[EmailStr] = Field(min_length=1)
     subject: str
     body: str
+    html_body: str | None = None
     cc: list[EmailStr] | None = None
     bcc: list[EmailStr] | None = None
     thread_id: str | None = None

@@ -146,7 +146,9 @@ async def exchange_code_and_store(
             headers={"Authorization": f"Bearer {access_token}"},
         )
         userinfo_response.raise_for_status()
-        google_email = userinfo_response.json().get("email")
+        userinfo = userinfo_response.json()
+        google_email = userinfo.get("email")
+        google_name = (userinfo.get("name") or userinfo.get("given_name") or "").strip() or None
 
     upsert_credentials(
         db,
@@ -156,6 +158,7 @@ async def exchange_code_and_store(
         token_expiry=token_expiry,
         scopes=scope_string.split(),
         google_email=google_email,
+        google_name=google_name,
         settings=settings,
     )
     logger.info("Stored Google credentials for user_id=%s email=%s", user_id, google_email)
@@ -164,7 +167,42 @@ async def exchange_code_and_store(
 
 def get_status(db: Session, user_id: str) -> dict:
     """Return connection status without exposing tokens."""
-    return connection_status(db, user_id)
+    status = connection_status(db, user_id)
+    if status.get("connected") and not status.get("google_name"):
+        try:
+            _backfill_google_profile(db, user_id)
+            status = connection_status(db, user_id)
+        except Exception:  # noqa: BLE001 - status should still return without name
+            logger.debug("Could not backfill Google profile name for user_id=%s", user_id)
+    return status
+
+
+def _backfill_google_profile(db: Session, user_id: str, settings: Settings | None = None) -> None:
+    """Fetch Google userinfo once to fill missing display name for existing connections."""
+    settings = settings or get_settings()
+    credential_row, access_token, _refresh = get_decrypted_tokens(db, user_id, settings)
+    with httpx.Client(timeout=settings.google_api_timeout_seconds) as client:
+        response = client.get(
+            GOOGLE_USERINFO_ENDPOINT,
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+        response.raise_for_status()
+        userinfo = response.json()
+    google_name = (userinfo.get("name") or userinfo.get("given_name") or "").strip() or None
+    google_email = userinfo.get("email") or credential_row.google_email
+    if not google_name and not google_email:
+        return
+    upsert_credentials(
+        db,
+        user_id=user_id,
+        access_token=access_token,
+        refresh_token=_refresh,
+        token_expiry=credential_row.token_expiry,
+        scopes=credential_row.scopes.split(),
+        google_email=google_email,
+        google_name=google_name,
+        settings=settings,
+    )
 
 
 async def disconnect(db: Session, user_id: str, settings: Settings | None = None) -> dict:
@@ -218,6 +256,7 @@ def build_user_credentials(db: Session, user_id: str, settings: Settings | None 
             token_expiry=expiry,
             scopes=credentials.scopes or credential_row.scopes.split(),
             google_email=credential_row.google_email,
+            google_name=credential_row.google_name,
             settings=settings,
         )
 

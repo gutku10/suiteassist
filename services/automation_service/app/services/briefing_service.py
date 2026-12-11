@@ -16,6 +16,7 @@ from app.config import Settings, get_settings
 from app.models.briefing import Briefing, JobExecution
 from app.services import settings_service
 from app.services.briefing_generator import build_briefing_body, build_briefing_subject
+from app.services.email_html import markdown_to_email_html
 from app.services.prioritization import prioritize_emails, prioritize_events
 
 logger = logging.getLogger(__name__)
@@ -176,7 +177,12 @@ def generate_daily_briefing(
         if not recipient:
             raise BriefingError("No recipient email available for briefing")
 
-        send_result = google.send_email(to=[recipient], subject=subject, body=body)
+        send_result = google.send_email(
+            to=[recipient],
+            subject=subject,
+            body=body,
+            html_body=markdown_to_email_html(body),
+        )
         briefing = Briefing(
             user_id=user_id,
             run_date=run_date,

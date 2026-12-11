@@ -17,6 +17,8 @@ def ensure_default_settings(db: Session, settings: Settings | None = None) -> li
                 user_id=user_id,
                 timezone=settings.default_timezone,
                 enabled=True,
+                send_hour=settings.briefing_hour,
+                send_minute=settings.briefing_minute,
             )
             db.add(row)
             db.commit()
@@ -35,6 +37,8 @@ def upsert_setting(
     user_id: str,
     timezone: str | None = None,
     enabled: bool | None = None,
+    send_hour: int | None = None,
+    send_minute: int | None = None,
     send_to_email: str | None = None,
     settings: Settings | None = None,
 ) -> BriefingSetting:
@@ -45,6 +49,8 @@ def upsert_setting(
             user_id=user_id,
             timezone=timezone or settings.default_timezone,
             enabled=True if enabled is None else enabled,
+            send_hour=settings.briefing_hour if send_hour is None else send_hour,
+            send_minute=settings.briefing_minute if send_minute is None else send_minute,
             send_to_email=send_to_email,
         )
         db.add(row)
@@ -53,6 +59,10 @@ def upsert_setting(
             row.timezone = timezone
         if enabled is not None:
             row.enabled = enabled
+        if send_hour is not None:
+            row.send_hour = send_hour
+        if send_minute is not None:
+            row.send_minute = send_minute
         if send_to_email is not None:
             row.send_to_email = send_to_email
     db.commit()

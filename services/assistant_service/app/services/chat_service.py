@@ -11,6 +11,7 @@ from app.clients.memory_client import MemoryClient, MemoryServiceError
 from app.config import get_settings
 from app.models.conversation import AgentRun
 from app.services import approval_service, conversation_service
+from app.services.slash_commands import parse_slash_command, run_slash_command
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +28,9 @@ def handle_chat(
     conversation_id: int | None = None,
 ) -> dict:
     settings = get_settings()
-    if not settings.openai_api_key and not settings.openai_base_url:
+    slash = parse_slash_command(message)
+
+    if slash is None and not settings.openai_api_key and not settings.openai_base_url:
         raise ChatServiceError(
             "No LLM configured. Set OPENAI_API_KEY, or OPENAI_BASE_URL for Ollama/Groq-compatible APIs."
         )
@@ -42,6 +45,43 @@ def handle_chat(
     history_rows = conversation_service.list_messages(db, conversation.id, user_id)
     history = [{"role": row.role, "content": row.content} for row in history_rows]
     conversation_service.add_message(db, conversation.id, "user", message)
+
+    if slash is not None:
+        content = run_slash_command(user_id, slash)
+        assistant_message = conversation_service.add_message(
+            db,
+            conversation.id,
+            "assistant",
+            content,
+        )
+        run = AgentRun(
+            user_id=user_id,
+            conversation_id=conversation.id,
+            status="completed",
+            iterations=0,
+            error=None,
+            tool_trace=[f"slash:{slash.name}"],
+        )
+        db.add(run)
+        db.commit()
+        pending = approval_service.list_pending(db, user_id)
+        return {
+            "conversation_id": conversation.id,
+            "message": assistant_message,
+            "pending_approvals": [
+                {
+                    "id": item.id,
+                    "action_type": item.action_type,
+                    "payload": item.payload,
+                    "status": item.status,
+                    "created_at": item.created_at.isoformat() if item.created_at else None,
+                }
+                for item in pending
+                if item.conversation_id == conversation.id
+            ],
+            "tool_trace": [f"slash:{slash.name}"],
+            "extracted_memories": [],
+        }
 
     try:
         agent_result = run_agent(

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import type { PendingApproval } from "@suiteassist/types";
+import { approvalTitle, type PendingApproval } from "@suiteassist/types";
 import { ApiError } from "@suiteassist/api-client";
+import { ApprovalDetails } from "../components/ApprovalDetails";
 import { api } from "../lib/api";
 
 export function ApprovalsPage() {
@@ -67,7 +68,7 @@ export function ApprovalsPage() {
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="font-semibold text-ink-900">{item.action_type}</h2>
+                <h2 className="font-semibold text-ink-900">{approvalTitle(item.action_type)}</h2>
                 <p className="mt-1 text-xs text-ink-700">Approval #{item.id}</p>
               </div>
               <div className="flex gap-2">
@@ -89,9 +90,7 @@ export function ApprovalsPage() {
                 </button>
               </div>
             </div>
-            <pre className="mt-4 overflow-x-auto rounded-2xl bg-ink-900/5 p-4 text-xs text-ink-800">
-              {JSON.stringify(item.payload, null, 2)}
-            </pre>
+            <ApprovalDetails actionType={item.action_type} payload={item.payload} />
           </article>
         ))}
       </div>

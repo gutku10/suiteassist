@@ -1,20 +1,43 @@
-# AI Executive Assistant
+# SuiteAssist (AI Executive Assistant)
 
 Working prototype of an AI-powered executive assistant that connects to Google Calendar and Gmail. Built as a Teamie.ai technical assessment.
 
-**Status:** Phase 6 complete — web app available (`apps/web`); next is Chrome extension.
+**Status:** Phase 9 complete + evaluator packaging (`make demo`).
+
+## Evaluator quick start (one command)
+
+Prerequisites: [Docker](https://docs.docker.com/get-docker/) with Compose.
+
+```bash
+cp .env.example .env
+# Edit .env: set GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, OPENAI_API_KEY
+make demo
+```
+
+That boots Postgres + all services + the web UI, waits until healthy, and opens
+**http://localhost:5173** in your browser.
+
+See [docs/EVAL.md](docs/EVAL.md) for unknown-user notes, OAuth test-user caveats, and a demo script.
+
+### Unknown test users
+
+**Yes.** Each browser gets an isolated workspace automatically — no shared demo account.
+Any Google account can connect after onboarding. If Google blocks sign-in while the OAuth
+app is in Testing mode, add that account as a test user in Google Cloud Console (or publish
+the OAuth app). Details in [docs/EVAL.md](docs/EVAL.md).
 
 ## What this is
 
-A memory-driven executive assistant accessible through web, mobile, and Chrome extension clients. All intelligence and Google integrations live in the backend. Clients share one identity, conversation history, memory, preferences, approvals, and daily briefings.
+A memory-driven executive assistant accessible through web, mobile, and Chrome extension clients. All intelligence and Google integrations live in the backend. Clients share one identity, conversation history, memory, preferences, approvals, and daily briefings when configured with the same workspace id.
 
 ## Architecture (high level)
 
-Five coarse-grained FastAPI services behind a single API gateway, plus PostgreSQL with pgvector:
+Five coarse-grained FastAPI services behind a single API gateway, plus PostgreSQL with pgvector, plus a containerized web UI:
 
 | Service | Port | Responsibility |
 |---------|------|----------------|
-| API Gateway | 8000 | Auth/session entry point, routing, CORS, request context |
+| Web UI | 5173 | Onboarding + chat + approvals + settings + briefings |
+| API Gateway | 8000 | Auth header, routing, CORS, request context |
 | Assistant Service | 8001 | LLM/agent orchestration, conversations, tool calling |
 | Google Service | 8002 | OAuth, Gmail, Calendar (credentials never leave this service) |
 | Memory Service | 8003 | Persistent memory, embeddings, semantic retrieval |
@@ -24,12 +47,12 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full diagram and ration
 
 ## Prerequisites
 
-- Docker and Docker Compose (recommended for full stack; Colima works on macOS if Docker Desktop is absent)
-- Python 3.12+ preferred for local runs (3.11 is compatible with Phase 1 service code; images use 3.12)
-- Node.js 20+ (later phases for clients)
+- Docker and Docker Compose (recommended; Colima works on macOS if Docker Desktop is absent)
+- Python 3.12+ preferred for local service debugging
+- Node.js 20+ only if you develop clients outside Docker
 - Git
 
-## Quick start (Docker)
+## Manual Docker start
 
 ```bash
 cp .env.example .env
@@ -42,8 +65,6 @@ Gateway health:
 curl http://localhost:8000/health
 curl http://localhost:8000/api/v1/health/services
 ```
-
-PostgreSQL is available on `localhost:5432` for inspection. Internal services are reachable only on the Docker network unless you run them locally (see below).
 
 ## Run a single service locally (debugging)
 
@@ -60,16 +81,20 @@ Repeat for other services on ports 8001–8004. Point environment variables at l
 ## Tests
 
 ```bash
-# Per-service health tests
-cd services/api_gateway && pip install -r requirements.txt && pytest
-cd services/assistant_service && pip install -r requirements.txt && pytest
-# ... same pattern for google_service, memory_service, automation_service
+# Per-service unit tests (Docker image + mounted source)
+docker compose run --rm --no-deps -v "$PWD/services/api_gateway:/app" -w /app api_gateway \
+  sh -c "pip install -q pytest httpx && pytest -q"
+
+# Live integration (Compose stack must be healthy)
+pip install -r tests/integration/requirements.txt
+pytest tests/integration -q
 ```
 
 ## Documentation
 
 | Doc | Purpose |
 |-----|---------|
+| [docs/EVAL.md](docs/EVAL.md) | One-command demo + unknown-user / OAuth notes |
 | [TASKS.md](TASKS.md) | Phase checklist and progress |
 | [docs/PRODUCT_REQUIREMENTS.md](docs/PRODUCT_REQUIREMENTS.md) | Product requirements |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Service design and communication |
@@ -79,19 +104,21 @@ cd services/assistant_service && pip install -r requirements.txt && pytest
 
 ## Implemented vs planned
 
-**Implemented (Phase 1–2):** monorepo layout, five FastAPI services, Docker Compose, PostgreSQL + pgvector schemas, Google OAuth + encrypted credentials, Gmail/Calendar modules, gateway Google proxy, docs, Cursor rules, client/package placeholders.
+**Implemented (Phase 1–9):** monorepo, five FastAPI services, Google OAuth/Gmail/Calendar, LangGraph assistant, memory, daily briefings, web/extension/mobile clients, hardening + integration tests, evaluator one-command packaging.
 
-**Not yet implemented:** LangGraph agent, memory extraction, daily briefings, web/mobile/extension UIs, real gateway auth sessions.
+**Not yet implemented:** real gateway auth sessions (prototype uses per-browser workspace ids), authenticated service-to-service calls.
 
-See [docs/PHASE2_GOOGLE.md](docs/PHASE2_GOOGLE.md) for OAuth setup.
+See [docs/PHASE9_HARDENING.md](docs/PHASE9_HARDENING.md) for security notes and test commands.
+
+## Chrome extension / mobile (optional)
+
+```bash
+cd apps/extension && npm install && npm run build
+# Load unpacked from apps/extension/dist
+
+cd apps/mobile && npm install && npm start
+```
 
 ## License
 
 Proprietary — assessment prototype.
-
-
-## Web app
-
-```bash
-cd apps/web && npm install && npm run dev
-```

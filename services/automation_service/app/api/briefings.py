@@ -15,6 +15,7 @@ from app.schemas.briefing import (
 )
 from app.services import briefing_service, settings_service
 from app.services.briefing_service import BriefingError
+from app.services.scheduler import reschedule_user_briefing
 
 router = APIRouter(prefix="/api/v1", tags=["briefings"])
 
@@ -42,8 +43,11 @@ def update_briefing_settings(
         user_id=user_id,
         timezone=payload.timezone,
         enabled=payload.enabled,
+        send_hour=payload.send_hour,
+        send_minute=payload.send_minute,
         send_to_email=payload.send_to_email,
     )
+    reschedule_user_briefing(user_id)
     return BriefingSettingsResponse.model_validate(row, from_attributes=True)
 
 

@@ -1,5 +1,10 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { Navigate, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useBriefingNotifications } from "../hooks/useBriefingNotifications";
 import { getUserId } from "../lib/session";
+import { ApprovalsPage } from "../pages/ApprovalsPage";
+import { BriefingsPage } from "../pages/BriefingsPage";
+import { ChatPage } from "../pages/ChatPage";
+import { SettingsPage } from "../pages/SettingsPage";
 
 const links = [
   { to: "/", label: "Chat" },
@@ -8,8 +13,18 @@ const links = [
   { to: "/settings", label: "Settings" },
 ];
 
+const knownPaths = new Set(links.map((link) => link.to));
+
 export function AppShell() {
   const userId = getUserId();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { unseenCount, banner, markBriefingsSeen, dismissBanner } = useBriefingNotifications(true);
+  const path = location.pathname === "" ? "/" : location.pathname;
+
+  if (!knownPaths.has(path)) {
+    return <Navigate to="/" replace />;
+  }
 
   return (
     <div className="min-h-screen bg-atmosphere text-ink-900">
@@ -28,6 +43,9 @@ export function AppShell() {
                   key={link.to}
                   to={link.to}
                   end={link.to === "/"}
+                  onClick={() => {
+                    if (link.to === "/briefings") markBriefingsSeen();
+                  }}
                   className={({ isActive }) =>
                     [
                       "rounded-2xl px-4 py-3 text-sm font-medium transition",
@@ -37,7 +55,16 @@ export function AppShell() {
                     ].join(" ")
                   }
                 >
-                  {link.label}
+                  <span className="flex items-center justify-between gap-2">
+                    <span>{link.label}</span>
+                    {link.to === "/briefings" &&
+                    unseenCount > 0 &&
+                    location.pathname !== "/briefings" ? (
+                      <span className="rounded-full bg-copper-500 px-2 py-0.5 text-[11px] font-semibold text-white">
+                        {unseenCount}
+                      </span>
+                    ) : null}
+                  </span>
                 </NavLink>
               ))}
             </nav>
@@ -48,7 +75,36 @@ export function AppShell() {
           </div>
         </aside>
         <main className="animate-rise min-w-0 flex-1 delay-100">
-          <Outlet />
+          {banner ? (
+            <div className="mb-4 flex items-center justify-between gap-3 rounded-[22px] border border-moss-600/20 bg-moss-600/10 px-4 py-3 text-sm text-ink-900">
+              <button
+                type="button"
+                className="text-left font-medium"
+                onClick={() => {
+                  markBriefingsSeen();
+                  navigate("/briefings");
+                }}
+              >
+                {banner}
+              </button>
+              <button type="button" className="text-xs text-ink-700" onClick={dismissBanner}>
+                Dismiss
+              </button>
+            </div>
+          ) : null}
+          {/* Keep tabs mounted so Chat (and others) retain state across navigations. */}
+          <div className={path === "/" ? "block" : "hidden"}>
+            <ChatPage />
+          </div>
+          <div className={path === "/approvals" ? "block" : "hidden"}>
+            <ApprovalsPage />
+          </div>
+          <div className={path === "/briefings" ? "block" : "hidden"}>
+            <BriefingsPage />
+          </div>
+          <div className={path === "/settings" ? "block" : "hidden"}>
+            <SettingsPage />
+          </div>
         </main>
       </div>
     </div>

@@ -6,6 +6,8 @@
 - Shared `@suiteassist/types` and `@suiteassist/api-client`
 - Screens: Chat, Approvals, Briefings, Settings
 - Google OAuth return route at `/google/connected`
+- Immersive first-run onboarding at `/welcome` (identity → Google → enter app)
+- Onboarding gate: dashboard routes redirect until `suiteassist.onboarded` is set
 - Brand-led app shell with atmospheric background
 
 ## Run

@@ -102,13 +102,16 @@ def list_memories(
     settings = settings or get_settings()
     if query and semantic:
         try:
-            return search_memories_semantic(
+            semantic_hits = search_memories_semantic(
                 db,
                 user_id=user_id,
                 query=query,
                 limit=limit,
                 settings=settings,
             )
+            if semantic_hits:
+                return semantic_hits
+            # Fall through to keyword search when embeddings are missing/empty.
         except EmbeddingError:
             pass
 

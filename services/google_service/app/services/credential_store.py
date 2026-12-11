@@ -23,6 +23,7 @@ def upsert_credentials(
     token_expiry: datetime | None,
     scopes: list[str],
     google_email: str | None,
+    google_name: str | None = None,
     settings: Settings | None = None,
 ) -> GoogleCredential:
     """Create or update encrypted credentials for a user."""
@@ -35,6 +36,7 @@ def upsert_credentials(
         credential = GoogleCredential(
             user_id=user_id,
             google_email=google_email,
+            google_name=google_name,
             encrypted_access_token=encrypted_access,
             encrypted_refresh_token=encrypted_refresh,
             token_expiry=token_expiry,
@@ -43,6 +45,8 @@ def upsert_credentials(
         db.add(credential)
     else:
         credential.google_email = google_email or credential.google_email
+        if google_name:
+            credential.google_name = google_name
         credential.encrypted_access_token = encrypted_access
         # Google may omit refresh_token on re-consent; keep the existing one.
         if encrypted_refresh:
@@ -100,6 +104,7 @@ def connection_status(db: Session, user_id: str) -> dict:
         "user_id": user_id,
         "connected": True,
         "google_email": credential.google_email,
+        "google_name": credential.google_name,
         "scopes": credential.scopes.split(),
         "token_expiry": credential.token_expiry.isoformat() if credential.token_expiry else None,
         "updated_at": credential.updated_at.isoformat() if credential.updated_at else None,

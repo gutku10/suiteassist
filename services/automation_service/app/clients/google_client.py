@@ -54,9 +54,19 @@ class GoogleClient:
     def get_email(self, message_id: str) -> dict:
         return self._request("GET", f"/api/v1/gmail/messages/{message_id}")
 
-    def send_email(self, *, to: list[str], subject: str, body: str) -> dict:
+    def send_email(
+        self,
+        *,
+        to: list[str],
+        subject: str,
+        body: str,
+        html_body: str | None = None,
+    ) -> dict:
+        payload: dict = {"to": to, "subject": subject, "body": body}
+        if html_body:
+            payload["html_body"] = html_body
         return self._request(
             "POST",
             "/api/v1/gmail/messages/send",
-            json={"to": to, "subject": subject, "body": body},
+            json=payload,
         )

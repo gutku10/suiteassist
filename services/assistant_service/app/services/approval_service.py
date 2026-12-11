@@ -9,19 +9,12 @@ from sqlalchemy.orm import Session
 
 from app.clients.google_client import GoogleClient
 from app.models.conversation import PendingApproval
+from app.services.side_effect_validation import require_action_type
 
 
 class ApprovalError(ValueError):
     """Raised for invalid approval transitions."""
 
-
-SIDE_EFFECT_ACTIONS = {
-    "send_email",
-    "trash_email",
-    "create_calendar_event",
-    "update_calendar_event",
-    "delete_calendar_event",
-}
 
 
 def queue_approval(
@@ -32,6 +25,9 @@ def queue_approval(
     action_type: str,
     payload: dict,
 ) -> PendingApproval:
+    action_type = require_action_type(action_type)
+    if not isinstance(payload, dict) or not payload:
+        raise ApprovalError("Approval payload must be a non-empty object")
     approval = PendingApproval(
         user_id=user_id,
         conversation_id=conversation_id,

@@ -1,13 +1,27 @@
 import { useEffect, useState } from "react";
 import type { Briefing, BriefingSettings } from "@suiteassist/types";
 import { ApiError } from "@suiteassist/api-client";
+import { MarkdownMessage } from "../components/MarkdownMessage";
 import { api } from "../lib/api";
+
+function formatClock(hour: number, minute: number): string {
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
+function parseClock(value: string): { send_hour: number; send_minute: number } {
+  const [hourText, minuteText] = value.split(":");
+  return {
+    send_hour: Number(hourText || "9"),
+    send_minute: Number(minuteText || "0"),
+  };
+}
 
 export function BriefingsPage() {
   const [briefings, setBriefings] = useState<Briefing[]>([]);
   const [settings, setSettings] = useState<BriefingSettings | null>(null);
   const [timezone, setTimezone] = useState("Asia/Kolkata");
   const [enabled, setEnabled] = useState(true);
+  const [sendTime, setSendTime] = useState("09:00");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -23,6 +37,9 @@ export function BriefingsPage() {
       setSettings(currentSettings);
       setTimezone(currentSettings.timezone);
       setEnabled(currentSettings.enabled);
+      setSendTime(
+        formatClock(currentSettings.send_hour ?? 9, currentSettings.send_minute ?? 0),
+      );
     } catch (err) {
       setError(err instanceof ApiError ? err.detail : "Failed to load briefings");
     }
@@ -30,14 +47,24 @@ export function BriefingsPage() {
 
   useEffect(() => {
     void load();
+    const timer = window.setInterval(() => void load(), 20_000);
+    return () => window.clearInterval(timer);
   }, []);
 
   async function saveSettings() {
     setBusy(true);
     try {
-      const updated = await api.updateBriefingSettings({ timezone, enabled });
+      const clock = parseClock(sendTime);
+      const updated = await api.updateBriefingSettings({
+        timezone,
+        enabled,
+        send_hour: clock.send_hour,
+        send_minute: clock.send_minute,
+      });
       setSettings(updated);
-      setMessage("Briefing settings saved.");
+      setMessage(
+        `Briefing settings saved. Next send at ${formatClock(updated.send_hour, updated.send_minute)} ${updated.timezone}.`,
+      );
     } catch (err) {
       setError(err instanceof ApiError ? err.detail : "Failed to save settings");
     } finally {
@@ -64,15 +91,24 @@ export function BriefingsPage() {
       <div className="rounded-[28px] border border-ink-900/10 bg-mist-50/85 p-6 shadow-panel backdrop-blur md:p-8">
         <h1 className="font-display text-3xl font-semibold text-ink-950">Briefings</h1>
         <p className="mt-1 text-sm text-ink-700">
-          Morning digests at 9:00 in your timezone. Manual runs are available for demos.
+          Daily digests in your timezone. Default send time is 9:00 AM; change it below.
         </p>
 
-        <div className="mt-6 grid gap-4 md:grid-cols-[1fr_auto_auto] md:items-end">
+        <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-4 md:items-end">
           <label className="block text-sm">
             <span className="mb-2 block font-medium text-ink-800">Timezone</span>
             <input
               value={timezone}
               onChange={(event) => setTimezone(event.target.value)}
+              className="w-full rounded-2xl border border-ink-900/10 bg-white/80 px-4 py-3 outline-none ring-moss-500 focus:ring-2"
+            />
+          </label>
+          <label className="block text-sm">
+            <span className="mb-2 block font-medium text-ink-800">Send time</span>
+            <input
+              type="time"
+              value={sendTime}
+              onChange={(event) => setSendTime(event.target.value)}
               className="w-full rounded-2xl border border-ink-900/10 bg-white/80 px-4 py-3 outline-none ring-moss-500 focus:ring-2"
             />
           </label>
@@ -106,7 +142,8 @@ export function BriefingsPage() {
 
         {settings && (
           <p className="mt-3 text-xs text-ink-700">
-            Current: {settings.timezone} · {settings.enabled ? "enabled" : "disabled"}
+            Current: {formatClock(settings.send_hour ?? 9, settings.send_minute ?? 0)}{" "}
+            {settings.timezone} · {settings.enabled ? "enabled" : "disabled"}
           </p>
         )}
         {message && <p className="mt-3 text-sm text-moss-700">{message}</p>}
@@ -124,13 +161,25 @@ export function BriefingsPage() {
             key={briefing.id}
             className="rounded-[28px] border border-ink-900/10 bg-mist-50/85 p-6 shadow-panel"
           >
-            <h2 className="font-semibold text-ink-900">{briefing.subject}</h2>
-            <p className="mt-1 text-xs text-ink-700">
-              {briefing.run_date} · {new Date(briefing.created_at).toLocaleString()}
-            </p>
-            <pre className="mt-4 whitespace-pre-wrap rounded-2xl bg-white/70 p-4 text-sm leading-relaxed text-ink-800">
-              {briefing.body}
-            </pre>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-semibold text-ink-900">{briefing.subject}</h2>
+                <p className="mt-1 text-xs text-ink-700">
+                  {briefing.run_date} · {new Date(briefing.created_at).toLocaleString()}
+                  {briefing.email_message_id
+                    ? ` · Gmail id ${briefing.email_message_id}`
+                    : ""}
+                </p>
+              </div>
+              {briefing.email_message_id ? (
+                <span className="rounded-full bg-moss-600/15 px-3 py-1 text-xs font-medium text-moss-700">
+                  Emailed
+                </span>
+              ) : null}
+            </div>
+            <div className="mt-4 rounded-2xl bg-white/70 p-4 text-sm leading-relaxed text-ink-800">
+              <MarkdownMessage content={briefing.body} />
+            </div>
           </article>
         ))}
       </div>

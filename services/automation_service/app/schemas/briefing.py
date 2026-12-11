@@ -1,19 +1,28 @@
 from datetime import date, datetime
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class BriefingSettingsUpdate(BaseModel):
     timezone: str | None = None
     enabled: bool | None = None
+    send_hour: int | None = Field(default=None, ge=0, le=23)
+    send_minute: int | None = Field(default=None, ge=0, le=59)
     send_to_email: str | None = None
+
+    @field_validator("send_hour", "send_minute")
+    @classmethod
+    def validate_clock_fields(cls, value: int | None) -> int | None:
+        return value
 
 
 class BriefingSettingsResponse(BaseModel):
     user_id: str
     timezone: str
     enabled: bool
+    send_hour: int = 9
+    send_minute: int = 0
     send_to_email: str | None
     created_at: datetime
     updated_at: datetime

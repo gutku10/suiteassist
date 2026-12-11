@@ -63,9 +63,15 @@ def create_event(
     event_body: dict[str, Any],
     *,
     calendar_id: str = "primary",
+    send_updates: str = "all",
 ) -> dict[str, Any]:
+    """Create an event. send_updates=all emails invites to attendees."""
     service = build_calendar_service(credentials)
-    return service.events().insert(calendarId=calendar_id, body=event_body).execute()
+    return (
+        service.events()
+        .insert(calendarId=calendar_id, body=event_body, sendUpdates=send_updates)
+        .execute()
+    )
 
 
 def update_event(
@@ -74,11 +80,18 @@ def update_event(
     event_body: dict[str, Any],
     *,
     calendar_id: str = "primary",
+    send_updates: str = "all",
 ) -> dict[str, Any]:
+    """Patch an event. send_updates=all notifies attendees of changes."""
     service = build_calendar_service(credentials)
     return (
         service.events()
-        .patch(calendarId=calendar_id, eventId=event_id, body=event_body)
+        .patch(
+            calendarId=calendar_id,
+            eventId=event_id,
+            body=event_body,
+            sendUpdates=send_updates,
+        )
         .execute()
     )
 

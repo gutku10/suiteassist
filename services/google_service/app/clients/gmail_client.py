@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from typing import Any
 import base64
@@ -65,12 +66,15 @@ def create_draft(
     to: list[str],
     subject: str,
     body: str,
+    html_body: str | None = None,
     cc: list[str] | None = None,
     bcc: list[str] | None = None,
     thread_id: str | None = None,
 ) -> dict[str, Any]:
     service = build_gmail_service(credentials)
-    raw = _encode_message(to=to, subject=subject, body=body, cc=cc, bcc=bcc)
+    raw = _encode_message(
+        to=to, subject=subject, body=body, html_body=html_body, cc=cc, bcc=bcc
+    )
     draft_body: dict[str, Any] = {"message": {"raw": raw}}
     if thread_id:
         draft_body["message"]["threadId"] = thread_id
@@ -84,12 +88,15 @@ def update_draft(
     to: list[str],
     subject: str,
     body: str,
+    html_body: str | None = None,
     cc: list[str] | None = None,
     bcc: list[str] | None = None,
     thread_id: str | None = None,
 ) -> dict[str, Any]:
     service = build_gmail_service(credentials)
-    raw = _encode_message(to=to, subject=subject, body=body, cc=cc, bcc=bcc)
+    raw = _encode_message(
+        to=to, subject=subject, body=body, html_body=html_body, cc=cc, bcc=bcc
+    )
     draft_body: dict[str, Any] = {"id": draft_id, "message": {"raw": raw}}
     if thread_id:
         draft_body["message"]["threadId"] = thread_id
@@ -102,6 +109,7 @@ def send_message(
     to: list[str],
     subject: str,
     body: str,
+    html_body: str | None = None,
     cc: list[str] | None = None,
     bcc: list[str] | None = None,
     thread_id: str | None = None,
@@ -117,7 +125,9 @@ def send_message(
     if draft_id:
         return service.users().drafts().send(userId="me", body={"id": draft_id}).execute()
 
-    raw = _encode_message(to=to, subject=subject, body=body, cc=cc, bcc=bcc)
+    raw = _encode_message(
+        to=to, subject=subject, body=body, html_body=html_body, cc=cc, bcc=bcc
+    )
     message_body: dict[str, Any] = {"raw": raw}
     if thread_id:
         message_body["threadId"] = thread_id
@@ -155,10 +165,17 @@ def _encode_message(
     to: list[str],
     subject: str,
     body: str,
+    html_body: str | None = None,
     cc: list[str] | None = None,
     bcc: list[str] | None = None,
 ) -> str:
-    message = MIMEText(body)
+    if html_body:
+        message: MIMEMultipart | MIMEText = MIMEMultipart("alternative")
+        message.attach(MIMEText(body, "plain", "utf-8"))
+        message.attach(MIMEText(html_body, "html", "utf-8"))
+    else:
+        message = MIMEText(body, "plain", "utf-8")
+
     message["to"] = ", ".join(to)
     message["subject"] = subject
     if cc:

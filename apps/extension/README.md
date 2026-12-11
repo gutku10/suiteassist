@@ -1,16 +1,41 @@
-# Chrome Extension
+# SuiteAssist Chrome Extension
 
-Manifest V3 extension (React + TypeScript + Vite) for quick assistant access.
+Manifest V3 side panel client for quick chat and approvals. Talks only to the API Gateway.
 
 ## Responsibilities
 
-- Side panel (or equivalent) chat and approvals
-- Share identity, history, memory, and preferences with other clients via the gateway
+- Side panel Chat, Approvals, and Briefings history (same gateway contracts as the web app)
+- Settings for provisional `X-User-Id` and API base URL
+- Shared `@suiteassist/api-client` / `@suiteassist/types`
 
-## Phase status
+## Prerequisites
 
-**Phase 1:** directory placeholder only. Full implementation is Phase 7.
+- Node.js 20+
+- Backend stack running on `http://localhost:8000`
 
-## Planned start (Phase 7)
+## Build
 
-Scaffold a Vite React TypeScript app with Manifest V3 (`side_panel` where appropriate).
+```bash
+cd apps/extension
+npm install
+npm run build
+```
+
+Load unpacked in Chrome:
+
+1. Open `chrome://extensions`
+2. Enable **Developer mode**
+3. **Load unpacked** → select `apps/extension/dist`
+4. Click the SuiteAssist toolbar icon to open the side panel
+
+## Dev notes
+
+- `npm run dev` serves the side panel UI in a browser tab for layout work; full Chrome APIs (`sidePanel`, `storage`) need the packed/unpacked extension build.
+- Default identity is `demo-user` — match the web app Settings value for shared history/memory.
+- OAuth connect still runs best from the web app Settings page (redirect URI).
+
+## Tests
+
+```bash
+npm test
+```

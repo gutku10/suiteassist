@@ -52,6 +52,22 @@ services:
     networks:
       - ea_network
 
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+    container_name: ea_web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-5173}:80"
+    depends_on:
+      api_gateway:
+        condition: service_healthy
+    networks:
+      - ea_network
+
   # Optional local LLM: docker compose --profile ollama up -d
   ollama:
     profiles: ["ollama"]

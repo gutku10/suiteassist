@@ -103,7 +103,17 @@ def _heuristic_extract(text: str) -> list[dict[str, Any]]:
     """Very small fallback when no LLM key is configured."""
     lowered = text.lower()
     candidates: list[dict[str, Any]] = []
-    if "prefer" in lowered or "don't like" in lowered or "do not like" in lowered or "dislike" in lowered:
+    preference_markers = (
+        "prefer",
+        "don't like",
+        "do not like",
+        "dislike",
+        "remember that",
+        "remember i",
+        "always ",
+        "never ",
+    )
+    if any(marker in lowered for marker in preference_markers):
         candidates.append(
             {
                 "memory_type": "preference",
