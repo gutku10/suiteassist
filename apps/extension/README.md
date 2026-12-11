@@ -2,37 +2,39 @@
 
 Manifest V3 side panel client for quick chat and approvals. Talks only to the API Gateway.
 
-## Responsibilities
+## Evaluator: load prebuilt pack (no build)
 
-- Side panel Chat, Approvals, and Briefings history (same gateway contracts as the web app)
-- Settings for provisional `X-User-Id` and API base URL
-- Shared `@suiteassist/api-client` / `@suiteassist/types`
+**Folder:** [`apps/extension/dist`](./dist) (repo root: `apps/extension/dist`)
 
-## Prerequisites
+1. Run the backend/web with `make one` from the repo root
+2. Open `chrome://extensions`
+3. Enable **Developer mode**
+4. **Load unpacked** → select `apps/extension/dist`
+5. Click the SuiteAssist toolbar icon to open the side panel
 
-- Node.js 20+
-- Backend stack running on `http://localhost:8000`
-
-## Build
+## Rebuild (developers)
 
 ```bash
+# from repo root
+make extension
+
+# or
 cd apps/extension
 npm install
 npm run build
 ```
 
-Load unpacked in Chrome:
+## Responsibilities
 
-1. Open `chrome://extensions`
-2. Enable **Developer mode**
-3. **Load unpacked** → select `apps/extension/dist`
-4. Click the SuiteAssist toolbar icon to open the side panel
+- Side panel Chat, Approvals, and Briefings history (same gateway contracts as the web app)
+- Settings for workspace id and API base URL
+- Shared `@suiteassist/api-client` / `@suiteassist/types`
 
 ## Dev notes
 
-- `npm run dev` serves the side panel UI in a browser tab for layout work; full Chrome APIs (`sidePanel`, `storage`) need the packed/unpacked extension build.
-- Default identity is `demo-user` — match the web app Settings value for shared history/memory.
-- OAuth connect still runs best from the web app Settings page (redirect URI).
+- `npm run dev` serves the side panel UI in a browser tab for layout work; full Chrome APIs (`sidePanel`, `storage`) need the unpacked extension build.
+- OAuth connect still runs best from the web app (redirect URI).
+- Paste the same workspace id from the web app Settings if you want shared history.
 
 ## Tests
 

@@ -96,10 +96,19 @@ for _ in $(seq 1 60); do
   sleep 2
 done
 
+EXT_DIST="${ROOT}/apps/extension/dist"
+
 echo
 echo "SuiteAssist is ready:"
-echo "  Web UI:  ${WEB_URL}"
-echo "  API:     ${GATEWAY_URL}/health"
+echo "  Web UI:     ${WEB_URL}"
+echo "  API:        ${GATEWAY_URL}/health"
+echo "  Extension:  ${EXT_DIST}"
+echo
+echo "Chrome extension (no build needed):"
+echo "  1. Open chrome://extensions"
+echo "  2. Enable Developer mode"
+echo "  3. Load unpacked → select:"
+echo "     ${EXT_DIST}"
 echo
 echo "Any Google account can use the app after Connect Google — each browser"
 echo "gets an isolated workspace automatically. If Google blocks sign-in,"

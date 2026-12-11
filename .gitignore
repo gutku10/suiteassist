@@ -1,6 +1,9 @@
 # Environment and secrets
+# NOTE: root .env is intentionally tracked for assessment/demo convenience.
+# Rotate Google/OpenAI credentials after the evaluation if this repo is public.
 .env
 .env.*
+!/.env
 !.env.example
 !**/.env.example
 *.pem
@@ -39,7 +42,9 @@ pnpm-debug.log*
 .turbo/
 .vite/
 apps/web/dist/
-apps/extension/dist/
+# Packaged Chrome extension (Load unpacked) — keep dist tracked for evaluators
+!apps/extension/dist/
+!apps/extension/dist/**
 apps/mobile/.expo/
 apps/mobile/dist/
 *.tsbuildinfo
