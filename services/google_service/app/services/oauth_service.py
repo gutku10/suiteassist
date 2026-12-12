@@ -19,6 +19,8 @@ from app.services.credential_store import (
     CredentialNotFoundError,
     connection_status,
     delete_credentials,
+    find_credential_by_email,
+    get_credential_optional,
     get_decrypted_tokens,
     upsert_credentials,
 )
@@ -37,6 +39,10 @@ class OAuthConfigurationError(RuntimeError):
 
 class OAuthStateError(ValueError):
     """Raised when the OAuth state parameter is invalid or expired."""
+
+
+class OAuthAccountConflictError(ValueError):
+    """Raised when Google account linking conflicts with an existing connection."""
 
 
 def _require_oauth_config(settings: Settings) -> None:
@@ -150,19 +156,38 @@ async def exchange_code_and_store(
         google_email = userinfo.get("email")
         google_name = (userinfo.get("name") or userinfo.get("given_name") or "").strip() or None
 
+    email = (google_email or "").strip().lower()
+    if not email:
+        raise OAuthStateError("missing_google_email")
+
+    provisional_user_id = user_id
+    # Canonical identity is Google email (no separate username / workspace id).
     upsert_credentials(
         db,
-        user_id=user_id,
+        user_id=email,
         access_token=access_token,
         refresh_token=refresh_token,
         token_expiry=token_expiry,
         scopes=scope_string.split(),
-        google_email=google_email,
+        google_email=email,
         google_name=google_name,
         settings=settings,
     )
-    logger.info("Stored Google credentials for user_id=%s email=%s", user_id, google_email)
-    return connection_status(db, user_id)
+    # Temporary mirror for extension handshake while the client still uses a pending-* id.
+    if provisional_user_id and provisional_user_id.lower() != email:
+        upsert_credentials(
+            db,
+            user_id=provisional_user_id,
+            access_token=access_token,
+            refresh_token=refresh_token,
+            token_expiry=token_expiry,
+            scopes=scope_string.split(),
+            google_email=email,
+            google_name=google_name,
+            settings=settings,
+        )
+    logger.info("Stored Google credentials for user_id=%s email=%s", email, email)
+    return connection_status(db, email)
 
 
 def get_status(db: Session, user_id: str) -> dict:

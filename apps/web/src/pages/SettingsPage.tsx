@@ -1,18 +1,16 @@
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { GoogleStatus, MemoryItem } from "@suiteassist/types";
 import { ApiError } from "@suiteassist/api-client";
 import { api } from "../lib/api";
-import { getUserId, resetOnboarding, setUserId } from "../lib/session";
+import { clearSession, getUserId } from "../lib/session";
 
 export function SettingsPage() {
   const navigate = useNavigate();
-  const [userId, setUserIdState] = useState(getUserId());
   const [status, setStatus] = useState<GoogleStatus | null>(null);
   const [memories, setMemories] = useState<MemoryItem[]>([]);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
   const [disconnecting, setDisconnecting] = useState(false);
 
   async function refresh(searchQuery = query) {
@@ -33,13 +31,6 @@ export function SettingsPage() {
     void refresh("");
   }, []);
 
-  function onSaveUser(event: FormEvent) {
-    event.preventDefault();
-    setUserId(userId);
-    setMessage(`User ID set to ${getUserId()}. Reloading…`);
-    window.setTimeout(() => window.location.reload(), 400);
-  }
-
   async function connectGoogle() {
     try {
       const payload = await api.startGoogleOAuth();
@@ -54,7 +45,7 @@ export function SettingsPage() {
     setError(null);
     try {
       await api.disconnectGoogle();
-      resetOnboarding();
+      clearSession();
       navigate("/welcome", { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.detail : "Disconnect failed");
@@ -62,29 +53,16 @@ export function SettingsPage() {
     }
   }
 
+  const email = status?.google_email || getUserId();
+
   return (
     <section className="space-y-6">
       <div className="rounded-[28px] border border-ink-900/10 bg-mist-50/85 p-6 shadow-panel backdrop-blur md:p-8">
         <h1 className="font-display text-3xl font-semibold text-ink-950">Settings</h1>
         <p className="mt-1 text-sm text-ink-700">
-          Each browser gets a private workspace automatically. Paste the same id into the extension
-          only if you want shared chat/memory.
+          You’re signed in with Google. Your email is your SuiteAssist account.
         </p>
-
-        <form onSubmit={onSaveUser} className="mt-6 flex flex-col gap-3 md:flex-row">
-          <input
-            value={userId}
-            onChange={(event) => setUserIdState(event.target.value)}
-            className="flex-1 rounded-2xl border border-ink-900/10 bg-white/80 px-4 py-3 text-sm outline-none ring-moss-500 focus:ring-2"
-            placeholder="user-…"
-          />
-          <button
-            type="submit"
-            className="rounded-2xl bg-ink-900 px-5 py-3 text-sm font-semibold text-mist-50"
-          >
-            Save workspace id
-          </button>
-        </form>
+        <p className="mt-4 text-sm font-medium text-ink-900">{email}</p>
       </div>
 
       <div className="rounded-[28px] border border-ink-900/10 bg-mist-50/85 p-6 shadow-panel md:p-8">
@@ -100,7 +78,7 @@ export function SettingsPage() {
             onClick={() => void connectGoogle()}
             className="rounded-2xl bg-moss-600 px-4 py-3 text-sm font-semibold text-mist-50"
           >
-            Connect Google
+            Reconnect Google
           </button>
           <button
             type="button"
@@ -108,7 +86,7 @@ export function SettingsPage() {
             onClick={() => void disconnectGoogle()}
             className="rounded-2xl border border-ink-900/15 px-4 py-3 text-sm font-medium disabled:opacity-50"
           >
-            {disconnecting ? "Disconnecting…" : "Disconnect"}
+            {disconnecting ? "Signing out…" : "Sign out"}
           </button>
           <button
             type="button"
@@ -157,7 +135,6 @@ export function SettingsPage() {
         </div>
       </div>
 
-      {message && <p className="text-sm text-moss-700">{message}</p>}
       {error && <p className="text-sm text-copper-600">{error}</p>}
     </section>
   );

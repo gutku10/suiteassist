@@ -79,6 +79,16 @@ export function createApiClient(options: ApiClientOptions) {
     listConversations: () => request<Conversation[]>("/api/v1/conversations"),
     listMessages: (conversationId: number) =>
       request<Message[]>(`/api/v1/conversations/${conversationId}/messages`),
+    checkWorkspaceAvailability: (workspaceId: string) => {
+      const params = new URLSearchParams({ workspace_id: workspaceId });
+      return request<{
+        workspace_id: string;
+        available: boolean;
+        reason?: string | null;
+        conversation_count?: number;
+        approval_count?: number;
+      }>(`/api/v1/workspaces/availability?${params.toString()}`);
+    },
     chat: (message: string, conversationId?: number | null) =>
       request<ChatResponse>("/api/v1/chat", {
         method: "POST",

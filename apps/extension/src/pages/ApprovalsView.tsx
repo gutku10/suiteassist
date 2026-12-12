@@ -6,9 +6,10 @@ import type { ExtensionApi } from "../lib/api";
 
 type ApprovalsViewProps = {
   api: ExtensionApi;
+  active?: boolean;
 };
 
-export function ApprovalsView({ api }: ApprovalsViewProps) {
+export function ApprovalsView({ api, active = true }: ApprovalsViewProps) {
   const [items, setItems] = useState<PendingApproval[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -23,8 +24,9 @@ export function ApprovalsView({ api }: ApprovalsViewProps) {
   }
 
   useEffect(() => {
+    if (!active) return;
     void load();
-  }, [api]);
+  }, [api, active]);
 
   async function onApprove(id: number) {
     setBusyId(id);

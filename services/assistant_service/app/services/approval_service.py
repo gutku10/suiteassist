@@ -9,7 +9,11 @@ from sqlalchemy.orm import Session
 
 from app.clients.google_client import GoogleClient
 from app.models.conversation import PendingApproval
-from app.services.side_effect_validation import require_action_type
+from app.services.side_effect_validation import (
+    SideEffectValidationError,
+    require_action_type,
+    validate_event_id,
+)
 
 
 class ApprovalError(ValueError):
@@ -91,9 +95,17 @@ def approve_and_execute(db: Session, approval_id: int, user_id: str) -> PendingA
     elif action == "create_calendar_event":
         result = client.create_event(payload)
     elif action == "update_calendar_event":
-        result = client.update_event(payload["event_id"], payload["event"])
+        try:
+            event_id = validate_event_id(str(payload.get("event_id") or ""))
+        except SideEffectValidationError as exc:
+            raise ApprovalError(str(exc)) from exc
+        result = client.update_event(event_id, payload["event"])
     elif action == "delete_calendar_event":
-        result = client.delete_event(payload["event_id"])
+        try:
+            event_id = validate_event_id(str(payload.get("event_id") or ""))
+        except SideEffectValidationError as exc:
+            raise ApprovalError(str(exc)) from exc
+        result = client.delete_event(event_id)
     else:
         raise ApprovalError(f"Unsupported action_type={action}")
 

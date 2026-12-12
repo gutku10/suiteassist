@@ -224,6 +224,9 @@ def build_tools(*, user_id: str, conversation_id: int, db: Session) -> list:
     ) -> str:
         """Queue creating a calendar event for human approval.
 
+        start_date_time / end_date_time: Asia/Kolkata wall-clock times
+        (e.g. 10 PM → 2026-12-12T22:00:00). Do NOT convert to UTC first.
+
         attendee_emails: comma-separated guest emails who should receive the invite.
         Always include every person the user named when scheduling a meeting.
         """
@@ -245,7 +248,15 @@ def build_tools(*, user_id: str, conversation_id: int, db: Session) -> list:
             action_type="create_calendar_event",
             payload=event,
         )
-        return f"Queued create_calendar_event for approval_id={approval.id}."
+        start_local = event["start"]["dateTime"]
+        end_local = event["end"]["dateTime"]
+        return (
+            f"Queued create_calendar_event for approval_id={approval.id} "
+            f"at {start_local} → {end_local} Asia/Kolkata. "
+            "Repeat these exact local times to the user. "
+            "Use the Approve/Reject buttons in chat. "
+            "Do not claim the meeting is created until approved."
+        )
 
     @tool
     def request_update_calendar_event(
@@ -257,7 +268,11 @@ def build_tools(*, user_id: str, conversation_id: int, db: Session) -> list:
         location: str = "",
         attendee_emails: str = "",
     ) -> str:
-        """Queue updating a calendar event for human approval.
+        """Queue updating an EXISTING calendar event for human approval.
+
+        event_id must be the Google Calendar id from list_calendar_events or
+        get_calendar_event — never a time label like "7:00 PM". For a brand-new
+        meeting use request_create_calendar_event instead.
 
         attendee_emails: comma-separated guest emails who should receive the invite.
         """
@@ -280,7 +295,10 @@ def build_tools(*, user_id: str, conversation_id: int, db: Session) -> list:
             action_type="update_calendar_event",
             payload={"event_id": validated_event_id, "event": event},
         )
-        return f"Queued update_calendar_event for approval_id={approval.id}."
+        return (
+            f"Queued update_calendar_event for approval_id={approval.id} "
+            f"at {event['start']['dateTime']} → {event['end']['dateTime']} Asia/Kolkata."
+        )
 
     @tool
     def request_delete_calendar_event(event_id: str) -> str:

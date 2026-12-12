@@ -5,7 +5,7 @@ import {
   getApiBaseUrl,
   getUserId,
   setApiBaseUrl,
-  setUserId,
+  setSignedInEmail,
 } from "../lib/session";
 
 type Step = "welcome" | "setup" | "google" | "ready";
@@ -24,7 +24,6 @@ async function openExternal(url: string): Promise<void> {
 
 export function OnboardingView({ onComplete }: OnboardingViewProps) {
   const [step, setStep] = useState<Step>("welcome");
-  const [userId, setUserIdState] = useState(getUserId());
   const [apiBaseUrl, setApiBaseUrlState] = useState(getApiBaseUrl());
   const [googleEmail, setGoogleEmail] = useState<string | null>(null);
   const [googleConnected, setGoogleConnected] = useState(false);
@@ -36,17 +35,14 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
     () =>
       createApiClient({
         baseUrl: apiBaseUrl.trim() || "http://localhost:8000",
-        getUserId: () => userId,
+        getUserId,
       }),
-    [apiBaseUrl, userId],
+    [apiBaseUrl],
   );
 
   async function persistSetup() {
-    const nextUser = userId.trim() || getUserId();
     const nextApi = apiBaseUrl.trim() || "http://localhost:8000";
-    await setUserId(nextUser);
     await setApiBaseUrl(nextApi);
-    setUserIdState(nextUser);
     setApiBaseUrlState(nextApi);
   }
 
@@ -58,13 +54,16 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
     try {
       const status = await createApiClient({
         baseUrl: apiBaseUrl.trim() || "http://localhost:8000",
-        getUserId: () => userId,
+        getUserId,
       }).getGoogleStatus();
       setGoogleConnected(Boolean(status.connected));
       setGoogleEmail(status.google_email || null);
-      if (status.connected) setStep("ready");
+      if (status.connected && status.google_email) {
+        await setSignedInEmail(status.google_email);
+        setStep("ready");
+      }
     } catch {
-      // Fresh workspace is fine.
+      // Fresh sign-in is fine.
     }
   }
 
@@ -73,6 +72,7 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
     setError(null);
     try {
       await persistSetup();
+      getUserId();
       const payload = await api.startGoogleOAuth();
       await openExternal(payload.authorization_url);
       setHint("Finish Google consent in the new tab, then tap Check connection.");
@@ -91,7 +91,8 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
       const status = await api.getGoogleStatus();
       setGoogleConnected(Boolean(status.connected));
       setGoogleEmail(status.google_email || null);
-      if (status.connected) {
+      if (status.connected && status.google_email) {
+        await setSignedInEmail(status.google_email);
         setHint(null);
         setStep("ready");
       } else {
@@ -106,6 +107,9 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
 
   async function finish() {
     await persistSetup();
+    if (googleEmail) {
+      await setSignedInEmail(googleEmail);
+    }
     await completeOnboarding();
     onComplete();
   }
@@ -131,8 +135,8 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
                 Your day, already sorted.
               </h1>
               <p className="mt-3 text-sm leading-relaxed text-ink-700">
-                Side-panel assistant for Gmail, Calendar, approvals, and briefings. Any Google
-                account can connect — a private workspace is created automatically.
+                Side-panel assistant for Gmail, Calendar, approvals, and briefings. Sign in with
+                Google — your email is your account.
               </p>
               <button
                 type="button"
@@ -153,8 +157,7 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
                 Point at your API.
               </h1>
               <p className="mt-3 text-xs leading-relaxed text-ink-700">
-                Defaults work with the local Docker demo. Paste the same workspace id from the web
-                app only if you want shared history.
+                Defaults work with the local Docker demo.
               </p>
               <form onSubmit={(event) => void onSaveSetup(event)} className="mt-5 space-y-3">
                 <label className="block text-xs">
@@ -163,14 +166,6 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
                     value={apiBaseUrl}
                     onChange={(event) => setApiBaseUrlState(event.target.value)}
                     placeholder="http://localhost:8000"
-                    className="w-full rounded-2xl border border-ink-900/10 bg-white/70 px-3 py-2.5 outline-none ring-moss-500 backdrop-blur focus:ring-2"
-                  />
-                </label>
-                <label className="block text-xs">
-                  <span className="mb-1 block font-medium">Workspace id (optional sync)</span>
-                  <input
-                    value={userId}
-                    onChange={(event) => setUserIdState(event.target.value)}
                     className="w-full rounded-2xl border border-ink-900/10 bg-white/70 px-3 py-2.5 outline-none ring-moss-500 backdrop-blur focus:ring-2"
                   />
                 </label>
@@ -193,8 +188,8 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
                 Connect Google.
               </h1>
               <p className="mt-3 text-xs leading-relaxed text-ink-700">
-                Consent opens in a browser tab. OAuth returns to the web app; then come back here and
-                check connection. Tokens stay on the server.
+                Consent opens in a browser tab. After consent, return here and check connection.
+                Tokens stay on the server.
               </p>
               <div className="mt-5 rounded-[22px] border border-ink-900/10 bg-white/55 p-4 backdrop-blur">
                 <p className="text-xs text-ink-800">
@@ -241,7 +236,7 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
               <h1 className="mt-2 font-display text-2xl font-semibold text-ink-950">You’re set.</h1>
               <p className="mt-3 text-xs leading-relaxed text-ink-700">
                 {googleConnected && googleEmail
-                  ? `Google linked (${googleEmail}).`
+                  ? `Signed in as ${googleEmail}.`
                   : "You can connect Google later in Settings."}
               </p>
               <button
@@ -256,7 +251,7 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
         </main>
 
         <footer className="animate-rise delay-150 text-[10px] text-ink-700">
-          Unknown evaluators get an isolated workspace automatically.
+          Signed-in identity is your Google email.
         </footer>
       </div>
     </div>

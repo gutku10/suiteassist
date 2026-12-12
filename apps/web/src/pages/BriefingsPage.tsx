@@ -53,6 +53,7 @@ export function BriefingsPage() {
 
   async function saveSettings() {
     setBusy(true);
+    setError(null);
     try {
       const clock = parseClock(sendTime);
       const updated = await api.updateBriefingSettings({
@@ -62,9 +63,18 @@ export function BriefingsPage() {
         send_minute: clock.send_minute,
       });
       setSettings(updated);
-      setMessage(
-        `Briefing settings saved. Next send at ${formatClock(updated.send_hour, updated.send_minute)} ${updated.timezone}.`,
-      );
+      const clockLabel = `${formatClock(updated.send_hour, updated.send_minute)} ${updated.timezone}`;
+      const now = new Date();
+      const localMinutes = now.getHours() * 60 + now.getMinutes();
+      const sendMinutes = updated.send_hour * 60 + updated.send_minute;
+      const when =
+        !updated.enabled
+          ? "Schedule disabled."
+          : localMinutes <= sendMinutes
+            ? `Armed for today at ${clockLabel}.`
+            : `Next automatic send tomorrow at ${clockLabel}.`;
+      setMessage(`Briefing settings saved. ${when}`);
+      await load();
     } catch (err) {
       setError(err instanceof ApiError ? err.detail : "Failed to save settings");
     } finally {

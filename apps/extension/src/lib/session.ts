@@ -9,11 +9,11 @@ type SessionSnapshot = {
   onboarded: boolean;
 };
 
-function createUserId(): string {
+function createPendingId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `user-${crypto.randomUUID()}`;
+    return `pending-${crypto.randomUUID()}`;
   }
-  return `user-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  return `pending-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 let cache: SessionSnapshot = {
@@ -38,7 +38,7 @@ export async function loadSession(): Promise<SessionSnapshot> {
     const stored = await chrome.storage.local.get([USER_ID_KEY, API_BASE_KEY, ONBOARDED_KEY]);
     let userId = String(stored[USER_ID_KEY] || "").trim();
     if (!userId) {
-      userId = createUserId();
+      userId = createPendingId();
       await chrome.storage.local.set({ [USER_ID_KEY]: userId });
     }
     cache = {
@@ -52,7 +52,7 @@ export async function loadSession(): Promise<SessionSnapshot> {
 
   let userId = (localStorage.getItem(USER_ID_KEY) || "").trim();
   if (!userId) {
-    userId = createUserId();
+    userId = createPendingId();
     localStorage.setItem(USER_ID_KEY, userId);
   }
   const apiBaseUrl = localStorage.getItem(API_BASE_KEY) || DEFAULT_API_BASE;
@@ -66,7 +66,7 @@ export async function loadSession(): Promise<SessionSnapshot> {
 
 export function getUserId(): string {
   if (!cache.userId) {
-    cache.userId = createUserId();
+    cache.userId = createPendingId();
     void persistUserId(cache.userId);
   }
   return cache.userId;
@@ -80,9 +80,11 @@ export function isOnboarded(): boolean {
   return cache.onboarded;
 }
 
-export async function setUserId(userId: string): Promise<void> {
-  cache.userId = userId.trim() || createUserId();
-  await persistUserId(cache.userId);
+export async function setSignedInEmail(email: string): Promise<void> {
+  const next = email.trim().toLowerCase();
+  if (!next) return;
+  cache.userId = next;
+  await persistUserId(next);
 }
 
 export async function setApiBaseUrl(apiBaseUrl: string): Promise<void> {
@@ -95,16 +97,21 @@ export async function setApiBaseUrl(apiBaseUrl: string): Promise<void> {
 }
 
 export async function completeOnboarding(): Promise<void> {
-  if (!cache.userId) {
-    cache.userId = createUserId();
-    await persistUserId(cache.userId);
-  }
   cache.onboarded = true;
   if (hasChromeStorage()) {
     await chrome.storage.local.set({ [ONBOARDED_KEY]: "1" });
     return;
   }
   localStorage.setItem(ONBOARDED_KEY, "1");
+}
+
+export async function clearSession(): Promise<void> {
+  cache = { userId: "", apiBaseUrl: cache.apiBaseUrl || DEFAULT_API_BASE, onboarded: false };
+  if (hasChromeStorage()) {
+    await chrome.storage.local.remove([USER_ID_KEY, ONBOARDED_KEY]);
+  }
+  localStorage.removeItem(USER_ID_KEY);
+  localStorage.removeItem(ONBOARDED_KEY);
 }
 
 export async function resetOnboarding(): Promise<void> {

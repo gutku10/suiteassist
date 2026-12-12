@@ -94,6 +94,34 @@ def _finish_execution(db: Session, execution: JobExecution, *, status: str, erro
     db.commit()
 
 
+def clear_todays_execution_lock(db: Session, user_id: str, timezone_name: str) -> bool:
+    """
+    Drop today's duplicate-protection row so a newly scheduled send can still fire.
+
+    Used when the user changes send time to a slot that is still upcoming (or current)
+    today — e.g. after a manual Run now earlier in the day.
+    """
+    run_date = local_today(timezone_name)
+    existing = db.scalar(
+        select(JobExecution).where(
+            JobExecution.job_name == JOB_NAME,
+            JobExecution.user_id == user_id,
+            JobExecution.run_date == run_date,
+        )
+    )
+    if existing is None:
+        return False
+    db.delete(existing)
+    db.commit()
+    logger.info(
+        "Cleared today's briefing lock user_id=%s run_date=%s prior_status=%s",
+        user_id,
+        run_date.isoformat(),
+        existing.status,
+    )
+    return True
+
+
 def generate_daily_briefing(
     db: Session,
     *,

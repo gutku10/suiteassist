@@ -3,11 +3,10 @@ import type { GoogleStatus } from "@suiteassist/types";
 import { ApiError } from "@suiteassist/api-client";
 import type { ExtensionApi } from "../lib/api";
 import {
+  clearSession,
   getApiBaseUrl,
   getUserId,
-  resetOnboarding,
   setApiBaseUrl,
-  setUserId,
 } from "../lib/session";
 
 type SettingsViewProps = {
@@ -17,12 +16,13 @@ type SettingsViewProps = {
 };
 
 export function SettingsView({ api, onSessionChanged, onFreshStart }: SettingsViewProps) {
-  const [userId, setUserIdState] = useState(getUserId());
   const [apiBaseUrl, setApiBaseUrlState] = useState(getApiBaseUrl());
   const [status, setStatus] = useState<GoogleStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [disconnecting, setDisconnecting] = useState(false);
+
+  const email = status?.google_email || getUserId();
 
   useEffect(() => {
     let cancelled = false;
@@ -43,7 +43,8 @@ export function SettingsView({ api, onSessionChanged, onFreshStart }: SettingsVi
 
   async function onSave(event: FormEvent) {
     event.preventDefault();
-    await setUserId(userId);
+    setError(null);
+    setMessage(null);
     await setApiBaseUrl(apiBaseUrl);
     setMessage("Saved. Reconnecting to gateway…");
     onSessionChanged();
@@ -54,7 +55,7 @@ export function SettingsView({ api, onSessionChanged, onFreshStart }: SettingsVi
     setError(null);
     try {
       await api.disconnectGoogle();
-      await resetOnboarding();
+      await clearSession();
       onFreshStart?.();
     } catch (err) {
       setError(err instanceof ApiError ? err.detail : "Disconnect failed");
@@ -67,19 +68,11 @@ export function SettingsView({ api, onSessionChanged, onFreshStart }: SettingsVi
       <div className="rounded-[22px] border border-ink-900/10 bg-mist-50/85 p-4 shadow-panel">
         <h1 className="font-display text-xl font-semibold text-ink-950">Settings</h1>
         <p className="mt-1 text-xs text-ink-700">
-          Match the web app user ID so conversations and memory stay in sync.
+          You’re signed in with Google. Your email is your SuiteAssist account.
         </p>
+        <p className="mt-3 break-all text-xs font-medium text-ink-900">{email}</p>
 
         <form onSubmit={(event) => void onSave(event)} className="mt-4 space-y-3">
-          <label className="block text-xs">
-            <span className="mb-1 block font-medium">User ID</span>
-            <input
-              value={userId}
-              onChange={(event) => setUserIdState(event.target.value)}
-              className="w-full rounded-2xl border border-ink-900/10 bg-white/80 px-3 py-2 outline-none ring-moss-500 focus:ring-2"
-              placeholder="user-…"
-            />
-          </label>
           <label className="block text-xs">
             <span className="mb-1 block font-medium">API base URL</span>
             <input
@@ -111,7 +104,7 @@ export function SettingsView({ api, onSessionChanged, onFreshStart }: SettingsVi
           onClick={() => void disconnectGoogle()}
           className="mt-3 w-full rounded-2xl border border-ink-900/15 px-4 py-2 text-xs font-medium disabled:opacity-50"
         >
-          {disconnecting ? "Disconnecting…" : "Disconnect & start over"}
+          {disconnecting ? "Signing out…" : "Sign out"}
         </button>
       </div>
 

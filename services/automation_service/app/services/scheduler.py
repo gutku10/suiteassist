@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+import threading
+from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -34,13 +35,7 @@ def _job_id(user_id: str) -> str:
     return f"daily_briefing:{user_id}"
 
 
-def schedule_user_briefing(setting: BriefingSetting, settings: Settings | None = None) -> None:
-    """Create or replace the cron job for one user from their stored send time."""
-    global _scheduler
-    settings = settings or get_settings()
-    if _scheduler is None or not settings.scheduler_enabled:
-        return
-
+def _send_clock(setting: BriefingSetting, settings: Settings) -> tuple[int, int]:
     hour = (
         settings.briefing_hour
         if getattr(setting, "send_hour", None) is None
@@ -51,6 +46,68 @@ def schedule_user_briefing(setting: BriefingSetting, settings: Settings | None =
         if getattr(setting, "send_minute", None) is None
         else int(setting.send_minute)
     )
+    return hour, minute
+
+
+def _today_send_window(setting: BriefingSetting, settings: Settings) -> tuple[datetime, datetime, datetime]:
+    """Return (now, today's send minute start, minute end) in the user's timezone."""
+    hour, minute = _send_clock(setting, settings)
+    tz = ZoneInfo(setting.timezone)
+    now = datetime.now(tz)
+    send_at = datetime.combine(now.date(), time(hour=hour, minute=minute), tzinfo=tz)
+    return now, send_at, send_at + timedelta(minutes=1)
+
+
+def arm_todays_scheduled_send(setting: BriefingSetting, settings: Settings | None = None) -> str:
+    """
+    After settings save: allow today's cron to fire when the send time is still ahead,
+    and catch up immediately when the user saves during the send minute.
+    """
+    settings = settings or get_settings()
+    now, send_at, send_end = _today_send_window(setting, settings)
+
+    if now >= send_end:
+        return "next_tomorrow"
+
+    db = SessionLocal()
+    try:
+        briefing_service.clear_todays_execution_lock(db, setting.user_id, setting.timezone)
+    finally:
+        db.close()
+
+    if send_at <= now < send_end:
+        threading.Thread(
+            target=_run_for_user,
+            args=(setting.user_id,),
+            name=f"briefing-catchup:{setting.user_id}",
+            daemon=True,
+        ).start()
+        logger.info(
+            "Armed catch-up briefing for user_id=%s (saved during send minute %02d:%02d)",
+            setting.user_id,
+            send_at.hour,
+            send_at.minute,
+        )
+        return "catchup_now"
+
+    logger.info(
+        "Armed today's scheduled briefing user_id=%s for %02d:%02d %s",
+        setting.user_id,
+        send_at.hour,
+        send_at.minute,
+        setting.timezone,
+    )
+    return "armed_today"
+
+
+def schedule_user_briefing(setting: BriefingSetting, settings: Settings | None = None) -> None:
+    """Create or replace the cron job for one user from their stored send time."""
+    global _scheduler
+    settings = settings or get_settings()
+    if _scheduler is None or not settings.scheduler_enabled:
+        return
+
+    hour, minute = _send_clock(setting, settings)
     trigger = CronTrigger(
         hour=hour,
         minute=minute,
@@ -64,6 +121,7 @@ def schedule_user_briefing(setting: BriefingSetting, settings: Settings | None =
         replace_existing=True,
         max_instances=1,
         coalesce=True,
+        misfire_grace_time=60,
     )
     logger.info(
         "Scheduled daily briefing user_id=%s at %02d:%02d %s",
@@ -83,15 +141,16 @@ def unschedule_user_briefing(user_id: str) -> None:
         logger.info("Removed daily briefing schedule user_id=%s", user_id)
 
 
-def reschedule_user_briefing(user_id: str) -> None:
-    """Refresh one user's job after settings change."""
+def reschedule_user_briefing(user_id: str) -> str | None:
+    """Refresh one user's job after settings change. Returns arming status when enabled."""
     db = SessionLocal()
     try:
         setting = settings_service.get_setting(db, user_id)
         if setting is None or not setting.enabled:
             unschedule_user_briefing(user_id)
-            return
+            return None
         schedule_user_briefing(setting)
+        return arm_todays_scheduled_send(setting)
     finally:
         db.close()
 

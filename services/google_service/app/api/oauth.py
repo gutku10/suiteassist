@@ -1,5 +1,7 @@
 """OAuth endpoints for connecting a user's Google account."""
 
+from urllib.parse import quote
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
@@ -8,7 +10,11 @@ from app.api.deps import require_user_id
 from app.config import get_settings
 from app.db import get_db
 from app.services import oauth_service
-from app.services.oauth_service import OAuthConfigurationError, OAuthStateError
+from app.services.oauth_service import (
+    OAuthAccountConflictError,
+    OAuthConfigurationError,
+    OAuthStateError,
+)
 
 router = APIRouter(prefix="/api/v1/oauth", tags=["oauth"])
 
@@ -47,9 +53,14 @@ async def callback(
 
     try:
         status_payload = await oauth_service.exchange_code_and_store(db, code=code, state=state)
-        email = status_payload.get("google_email") or ""
+        email = quote(str(status_payload.get("google_email") or ""), safe="")
         return RedirectResponse(
             url=f"{settings.oauth_success_redirect_url}?connected=1&email={email}",
+            status_code=status.HTTP_302_FOUND,
+        )
+    except OAuthAccountConflictError as exc:
+        return RedirectResponse(
+            url=f"{settings.oauth_failure_redirect_url}?error={exc}",
             status_code=status.HTTP_302_FOUND,
         )
     except OAuthStateError as exc:

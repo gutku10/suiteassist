@@ -52,7 +52,7 @@ export default function App() {
         <ChatView api={api} />
       </div>
       <div className={tab === "approvals" ? "block" : "hidden"}>
-        <ApprovalsView api={api} />
+        <ApprovalsView api={api} active={tab === "approvals"} />
       </div>
       <div className={tab === "briefings" ? "block" : "hidden"}>
         <BriefingsView api={api} />

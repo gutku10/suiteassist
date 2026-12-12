@@ -70,7 +70,7 @@ export function AppShell() {
             </nav>
             <div className="mt-8 border-t border-ink-900/10 pt-4 text-xs text-ink-700">
               Signed in as
-              <div className="mt-1 font-medium text-ink-900">{userId}</div>
+              <div className="mt-1 break-all font-medium text-ink-900">{userId}</div>
             </div>
           </div>
         </aside>
@@ -97,7 +97,7 @@ export function AppShell() {
             <ChatPage />
           </div>
           <div className={path === "/approvals" ? "block" : "hidden"}>
-            <ApprovalsPage />
+            <ApprovalsPage active={path === "/approvals"} />
           </div>
           <div className={path === "/briefings" ? "block" : "hidden"}>
             <BriefingsPage />

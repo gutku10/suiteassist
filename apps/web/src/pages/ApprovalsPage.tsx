@@ -4,7 +4,11 @@ import { ApiError } from "@suiteassist/api-client";
 import { ApprovalDetails } from "../components/ApprovalDetails";
 import { api } from "../lib/api";
 
-export function ApprovalsPage() {
+type ApprovalsPageProps = {
+  active?: boolean;
+};
+
+export function ApprovalsPage({ active = true }: ApprovalsPageProps) {
   const [items, setItems] = useState<PendingApproval[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -19,8 +23,9 @@ export function ApprovalsPage() {
   }
 
   useEffect(() => {
+    if (!active) return;
     void load();
-  }, []);
+  }, [active]);
 
   async function onApprove(id: number) {
     setBusyId(id);

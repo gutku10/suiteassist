@@ -86,13 +86,36 @@ def get_decrypted_tokens(
 
 
 def delete_credentials(db: Session, user_id: str) -> bool:
-    """Delete stored credentials. Returns True if a row was removed."""
+    """Delete stored credentials for user_id and any mirror rows with the same email."""
     credential = db.scalar(select(GoogleCredential).where(GoogleCredential.user_id == user_id))
     if credential is None:
         return False
+    email = (credential.google_email or "").strip().lower()
     db.delete(credential)
+    if email:
+        mirrors = db.scalars(
+            select(GoogleCredential).where(GoogleCredential.google_email.is_not(None))
+        ).all()
+        for row in mirrors:
+            if (row.google_email or "").strip().lower() == email and row.user_id != user_id:
+                db.delete(row)
     db.commit()
     return True
+
+
+def get_credential_optional(db: Session, user_id: str) -> GoogleCredential | None:
+    return db.scalar(select(GoogleCredential).where(GoogleCredential.user_id == user_id))
+
+
+def find_credential_by_email(db: Session, google_email: str) -> GoogleCredential | None:
+    email = google_email.strip().lower()
+    if not email:
+        return None
+    rows = db.scalars(select(GoogleCredential).where(GoogleCredential.google_email.is_not(None))).all()
+    for row in rows:
+        if (row.google_email or "").strip().lower() == email:
+            return row
+    return None
 
 
 def connection_status(db: Session, user_id: str) -> dict:

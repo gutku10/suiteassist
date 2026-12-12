@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 SIDE_EFFECT_ACTIONS = {
     "send_email",
@@ -12,7 +14,14 @@ SIDE_EFFECT_ACTIONS = {
     "delete_calendar_event",
 }
 
+DEFAULT_EVENT_TIMEZONE = "Asia/Kolkata"
+
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# Capture wall-clock Y-M-D H:M[:S] from RFC3339 / ISO strings (offset ignored on purpose).
+_WALL_CLOCK_RE = re.compile(
+    r"(?P<year>\d{4})-(?P<month>\d{2})-(?P<day>\d{2})[T\s]"
+    r"(?P<hour>\d{2}):(?P<minute>\d{2})(?::(?P<second>\d{2}))?"
+)
 
 
 class SideEffectValidationError(ValueError):
@@ -46,10 +55,34 @@ def validate_message_id(message_id: str) -> dict:
     return {"message_id": value}
 
 
+_EVENT_ID_RE = re.compile(r"^[A-Za-z0-9_-]{5,256}$")
+_TIME_RANGE_HINT_RE = re.compile(
+    r"(\d{1,2}\s*:\s*\d{2})|(am|pm)|[–—]|to\s+\d",
+    re.IGNORECASE,
+)
+
+
 def validate_event_id(event_id: str) -> str:
+    """
+    Accept Google Calendar event ids only — never human time labels like "7:00 PM–7:30 PM".
+
+    New meetings must use create; update/delete require an id from list/get calendar tools.
+    """
     value = (event_id or "").strip()
     if not value or len(value) > 256:
         raise SideEffectValidationError("event_id is required")
+    if any(ch in value for ch in (" ", "\n", "\r", "\t")):
+        raise SideEffectValidationError(
+            "event_id looks like a time label, not a Google Calendar id. "
+            "For a new meeting use request_create_calendar_event. "
+            "To change an existing meeting, first list_calendar_events / get_calendar_event "
+            "and pass that event's id field."
+        )
+    if _TIME_RANGE_HINT_RE.search(value) or not _EVENT_ID_RE.match(value):
+        raise SideEffectValidationError(
+            "event_id must be the Google Calendar event id (from list/get tools), "
+            "not a time range or title. Use request_create_calendar_event for new meetings."
+        )
     return value
 
 
@@ -82,6 +115,40 @@ def _normalize_attendees(attendees: str | list[str] | None) -> list[dict[str, st
     return normalized
 
 
+def normalize_event_datetime(raw: str, time_zone: str = DEFAULT_EVENT_TIMEZONE) -> str:
+    """
+    Build an RFC3339 timestamp in ``time_zone`` from the wall-clock digits in ``raw``.
+
+    Models often convert "10 PM IST" to ``16:30`` UTC and then wrongly attach ``+05:30``,
+    which Google stores as 4:30 PM. We ignore any offset/Z on the input and treat
+    hour/minute as local time in ``time_zone`` (e.g. 10 PM → ``…T22:00:00+05:30``).
+    """
+    value = (raw or "").strip()
+    if not value:
+        raise SideEffectValidationError("calendar event requires start and end timestamps")
+    match = _WALL_CLOCK_RE.search(value)
+    if match is None:
+        raise SideEffectValidationError(
+            f"Invalid datetime '{raw}'. Use local wall time like 2026-12-12T22:00:00 "
+            f"in {time_zone} (do not convert to UTC)."
+        )
+    try:
+        tz = ZoneInfo(time_zone)
+    except ZoneInfoNotFoundError as exc:
+        raise SideEffectValidationError(f"Unknown time zone: {time_zone}") from exc
+
+    local = datetime(
+        int(match.group("year")),
+        int(match.group("month")),
+        int(match.group("day")),
+        int(match.group("hour")),
+        int(match.group("minute")),
+        int(match.group("second") or "0"),
+        tzinfo=tz,
+    )
+    return local.isoformat(timespec="seconds")
+
+
 def validate_create_event(
     *,
     summary: str,
@@ -90,16 +157,18 @@ def validate_create_event(
     description: str = "",
     location: str = "",
     attendees: str | list[str] | None = None,
-    time_zone: str = "Asia/Kolkata",
+    time_zone: str = DEFAULT_EVENT_TIMEZONE,
 ) -> dict:
     if not (summary or "").strip():
         raise SideEffectValidationError("calendar event requires a summary")
-    if not (start_date_time or "").strip() or not (end_date_time or "").strip():
-        raise SideEffectValidationError("calendar event requires start and end timestamps")
+    start_normalized = normalize_event_datetime(start_date_time, time_zone)
+    end_normalized = normalize_event_datetime(end_date_time, time_zone)
+    if start_normalized >= end_normalized:
+        raise SideEffectValidationError("calendar event end must be after start")
     event = {
         "summary": summary.strip(),
-        "start": {"dateTime": start_date_time.strip(), "timeZone": time_zone},
-        "end": {"dateTime": end_date_time.strip(), "timeZone": time_zone},
+        "start": {"dateTime": start_normalized, "timeZone": time_zone},
+        "end": {"dateTime": end_normalized, "timeZone": time_zone},
     }
     if description.strip():
         event["description"] = description.strip()

@@ -27,14 +27,13 @@ npm run build
 ## Responsibilities
 
 - Side panel Chat, Approvals, and Briefings history (same gateway contracts as the web app)
-- Settings for workspace id and API base URL
+- Settings for API base URL; identity is Google email after Connect Google
 - Shared `@suiteassist/api-client` / `@suiteassist/types`
 
 ## Dev notes
 
 - `npm run dev` serves the side panel UI in a browser tab for layout work; full Chrome APIs (`sidePanel`, `storage`) need the unpacked extension build.
-- OAuth connect still runs best from the web app (redirect URI).
-- Paste the same workspace id from the web app Settings if you want shared history.
+- OAuth connect still runs best from the web app (redirect URI); use **Check connection** in the extension afterward.
 
 ## Tests
 

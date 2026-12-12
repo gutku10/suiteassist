@@ -9,6 +9,7 @@ from app.api.approvals import router as approvals_router
 from app.api.chat import router as chat_router
 from app.api.conversations import router as conversations_router
 from app.api.health import router as health_router
+from app.api.workspaces import router as workspaces_router
 from app.config import get_settings
 from app.db import init_database
 
@@ -40,6 +41,7 @@ def create_app() -> FastAPI:
     application.include_router(conversations_router)
     application.include_router(chat_router)
     application.include_router(approvals_router)
+    application.include_router(workspaces_router)
     return application
 
 

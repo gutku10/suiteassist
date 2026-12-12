@@ -2,22 +2,68 @@
 
 from __future__ import annotations
 
-from sqlalchemy.orm import Session
-
 import logging
+import re
+
+from sqlalchemy.orm import Session
 
 from app.agent.graph import run_agent
 from app.clients.memory_client import MemoryClient, MemoryServiceError
 from app.config import get_settings
-from app.models.conversation import AgentRun
+from app.models.conversation import AgentRun, PendingApproval
 from app.services import approval_service, conversation_service
 from app.services.slash_commands import parse_slash_command, run_slash_command
 
 logger = logging.getLogger(__name__)
 
+_QUEUED_CLAIM = re.compile(
+    r"\b(queued|approval_id|already queued|pending approval|approve/reject)\b",
+    re.IGNORECASE,
+)
+_REQUEST_TOOLS = {
+    "request_send_email",
+    "request_trash_email",
+    "request_create_calendar_event",
+    "request_update_calendar_event",
+    "request_delete_calendar_event",
+}
+
 
 class ChatServiceError(RuntimeError):
     """Raised for chat orchestration failures."""
+
+
+def _serialize_pending(items: list[PendingApproval]) -> list[dict]:
+    return [
+        {
+            "id": item.id,
+            "action_type": item.action_type,
+            "payload": item.payload,
+            "status": item.status,
+            "conversation_id": item.conversation_id,
+            "created_at": item.created_at.isoformat() if item.created_at else None,
+        }
+        for item in items
+    ]
+
+
+def _correct_hallucinated_approval_claim(
+    content: str,
+    *,
+    tool_trace: list[str],
+    pending_for_conversation: list[PendingApproval],
+) -> str:
+    """Stop the model from saying it queued an action when no approval exists."""
+    used_request_tool = any(name in _REQUEST_TOOLS for name in tool_trace)
+    if used_request_tool or pending_for_conversation:
+        return content
+    if not _QUEUED_CLAIM.search(content or ""):
+        return content
+    return (
+        "I still need to queue that action for your approval. "
+        "Please ask me again to schedule/send it — I will call the approval tool so "
+        "Approve/Reject buttons appear in chat and under Approvals."
+    )
 
 
 def handle_chat(
@@ -68,17 +114,7 @@ def handle_chat(
         return {
             "conversation_id": conversation.id,
             "message": assistant_message,
-            "pending_approvals": [
-                {
-                    "id": item.id,
-                    "action_type": item.action_type,
-                    "payload": item.payload,
-                    "status": item.status,
-                    "created_at": item.created_at.isoformat() if item.created_at else None,
-                }
-                for item in pending
-                if item.conversation_id == conversation.id
-            ],
+            "pending_approvals": _serialize_pending(pending),
             "tool_trace": [f"slash:{slash.name}"],
             "extracted_memories": [],
         }
@@ -103,11 +139,19 @@ def handle_chat(
         status = "failed"
         error = str(exc)
 
+    pending = approval_service.list_pending(db, user_id)
+    pending_here = [item for item in pending if item.conversation_id == conversation.id]
+    reply_text = _correct_hallucinated_approval_claim(
+        agent_result["content"],
+        tool_trace=list(agent_result.get("tool_trace") or []),
+        pending_for_conversation=pending_here,
+    )
+
     assistant_message = conversation_service.add_message(
         db,
         conversation.id,
         "assistant",
-        agent_result["content"],
+        reply_text,
     )
 
     run = AgentRun(
@@ -124,7 +168,7 @@ def handle_chat(
     extracted_memories = []
     if status == "completed":
         try:
-            extract_text = f"User: {message}\nAssistant: {agent_result['content']}"
+            extract_text = f"User: {message}\nAssistant: {reply_text}"
             extracted = MemoryClient(user_id, settings).extract_memories(
                 text=extract_text,
                 source="conversation",
@@ -138,17 +182,7 @@ def handle_chat(
     return {
         "conversation_id": conversation.id,
         "message": assistant_message,
-        "pending_approvals": [
-            {
-                "id": item.id,
-                "action_type": item.action_type,
-                "payload": item.payload,
-                "status": item.status,
-                "created_at": item.created_at.isoformat() if item.created_at else None,
-            }
-            for item in pending
-            if item.conversation_id == conversation.id
-        ],
+        "pending_approvals": _serialize_pending(pending),
         "tool_trace": agent_result.get("tool_trace", []),
         "extracted_memories": extracted_memories,
     }

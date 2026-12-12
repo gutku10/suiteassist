@@ -35,7 +35,7 @@ export function Shell({
           SuiteAssist
         </p>
         <p className="mt-1 text-xs leading-relaxed text-ink-700">
-          Side panel for chat, approvals, and briefing history — same gateway identity.
+          Side panel for chat, approvals, and briefing history.
         </p>
         <nav className="mt-4 flex flex-wrap gap-2">
           {tabs.map((item) => (
@@ -59,7 +59,7 @@ export function Shell({
             </button>
           ))}
         </nav>
-        <p className="mt-3 text-[11px] text-ink-700">
+        <p className="mt-3 break-all text-[11px] text-ink-700">
           Signed in as <span className="font-medium text-ink-900">{getUserId()}</span>
         </p>
       </header>

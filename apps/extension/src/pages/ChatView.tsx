@@ -1,4 +1,4 @@
-import { FormEvent, KeyboardEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   appendComposerHistory,
   approvalTitle,
@@ -40,12 +40,17 @@ export function ChatView({ api }: ChatViewProps) {
   const [commandHistory, setCommandHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
   const [liveDraft, setLiveDraft] = useState("");
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   const slashSuggestions = useMemo(() => filterSlashSuggestions(draft), [draft]);
 
   useEffect(() => {
     setSlashIndex(0);
   }, [draft]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, busy, pending, loadingHistory]);
 
   useEffect(() => {
     let cancelled = false;
@@ -115,7 +120,13 @@ export function ChatView({ api }: ChatViewProps) {
           content: response.message.content,
         },
       ]);
-      setPending(response.pending_approvals || []);
+      const fromChat = response.pending_approvals || [];
+      setPending(fromChat);
+      try {
+        setPending(await api.listApprovals());
+      } catch {
+        setPending(fromChat);
+      }
     } catch (err) {
       const message = err instanceof ApiError ? err.detail : "Chat request failed";
       setError(message);
@@ -267,6 +278,7 @@ export function ChatView({ api }: ChatViewProps) {
         {busy && (
           <div className="animate-pulse-soft text-xs text-moss-600">SuiteAssist is thinking…</div>
         )}
+        <div ref={messagesEndRef} aria-hidden="true" />
       </div>
 
       {pending.length > 0 && (

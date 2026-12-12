@@ -89,6 +89,18 @@ async def proxy_approvals(
     return await _proxy(request.method, f"/api/v1/approvals{suffix}", request, user_id)
 
 
+@router.api_route("/workspaces", methods=["GET", "POST"])
+@router.api_route("/workspaces/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+async def proxy_workspaces(
+    request: Request,
+    path: str = "",
+    x_user_id: str | None = Header(default=None, alias="X-User-Id"),
+) -> Response:
+    user_id = _require_user_id(x_user_id)
+    suffix = f"/{path}" if path else ""
+    return await _proxy(request.method, f"/api/v1/workspaces{suffix}", request, user_id)
+
+
 @router.api_route("/memories", methods=["GET", "POST"])
 @router.api_route("/memories/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
 async def proxy_memories(
